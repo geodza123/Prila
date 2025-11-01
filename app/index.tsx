@@ -11,6 +11,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { AntDesign, FontAwesome, Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
 import AgeConfirmationModal from '@/components/AgeConfirmationModal';
 
@@ -75,7 +77,10 @@ export default function WelcomeScreen() {
             onPress={handleAppleSignIn}
             activeOpacity={0.8}
           >
-            <Text style={styles.appleButtonText}>Продолжить с Apple</Text>
+            <View style={styles.buttonContent}>
+              <Ionicons name="logo-apple" size={24} color={BrandColors.white} />
+              <Text style={styles.appleButtonText}>Продолжить с Apple</Text>
+            </View>
           </TouchableOpacity>
         )}
 
@@ -85,7 +90,10 @@ export default function WelcomeScreen() {
           onPress={handleGoogleSignIn}
           activeOpacity={0.8}
         >
-          <Text style={styles.googleButtonText}>Продолжить с Google</Text>
+          <View style={styles.buttonContent}>
+            <Ionicons name="logo-google" size={24} color="#4285F4" />
+            <Text style={styles.googleButtonText}>Продолжить с Google</Text>
+          </View>
         </TouchableOpacity>
 
         {/* Phone Sign-In Button */}
@@ -94,7 +102,10 @@ export default function WelcomeScreen() {
           onPress={handlePhoneSignIn}
           activeOpacity={0.8}
         >
-          <Text style={styles.phoneButtonText}>Войти по номеру телефона</Text>
+          <View style={styles.buttonContent}>
+            <FontAwesome name="phone" size={24} color={BrandColors.white} />
+            <Text style={styles.phoneButtonText}>Войти по номеру телефона</Text>
+          </View>
         </TouchableOpacity>
 
         {/* Legal Text */}
@@ -155,12 +166,19 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     gap: 12,
   },
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   appleButton: {
     backgroundColor: BrandColors.black,
     height: 56,
     borderRadius: 12,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     alignItems: 'center',
+    flexDirection: 'row',
+    paddingHorizontal: 20,
     borderWidth: 1,
     borderColor: BrandColors.white,
   },
@@ -173,8 +191,10 @@ const styles = StyleSheet.create({
     backgroundColor: BrandColors.white,
     height: 56,
     borderRadius: 12,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     alignItems: 'center',
+    flexDirection: 'row',
+    paddingHorizontal: 20,
   },
   googleButtonText: {
     color: BrandColors.black,
@@ -182,16 +202,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   phoneButton: {
-    backgroundColor: 'transparent',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     height: 56,
     borderRadius: 12,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: BrandColors.primary,
+    flexDirection: 'row',
+    paddingHorizontal: 20,
   },
   phoneButtonText: {
-    color: BrandColors.primary,
+    color: BrandColors.white,
     fontSize: 16,
     fontWeight: '600',
   },

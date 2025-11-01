@@ -29,15 +29,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="favorites"
         options={{
-          title: 'Профиль',
+          title: 'Избранное',
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="profile"
         options={{
-          href: null, // Hide from tab bar
+          title: 'Профиль',
         }}
       />
     </Tabs>

@@ -21,13 +21,15 @@ export default function BottomTabBar({ state, descriptors, navigation }: BottomT
           const getIconName = () => {
             switch (route.name) {
               case 'index':
-                return isFocused ? 'house.fill' : 'house';
+                return isFocused ? 'flame.fill' : 'flame';
               case 'my-polls':
-                return isFocused ? 'list.bullet.rectangle.fill' : 'list.bullet.rectangle';
+                return isFocused ? 'chart.bar.fill' : 'chart.bar';
               case 'create':
-                return 'plus.circle.fill';
+                return 'plus.app.fill';
+              case 'favorites':
+                return isFocused ? 'bookmark.fill' : 'bookmark';
               case 'profile':
-                return isFocused ? 'person.fill' : 'person';
+                return isFocused ? 'person.crop.circle.fill' : 'person.crop.circle';
               default:
                 return 'circle';
             }

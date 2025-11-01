@@ -15,6 +15,9 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="create" options={{ headerShown: false }} />
         <Stack.Screen name="poll-results/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="voting-history" options={{ headerShown: false }} />
+        <Stack.Screen name="leaderboards" options={{ headerShown: false }} />
+        <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="light" />

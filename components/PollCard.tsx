@@ -53,10 +53,9 @@ export default function PollCard({ poll, onVote, onLike }: PollCardProps) {
 
   const handleReport = () => {
     Alert.alert(
-      'Пожаловаться',
-      'Вы хотите пожаловаться на этот контент?',
+      'Меню',
+      'Выберите действие',
       [
-        { text: 'Отмена', style: 'cancel' },
         {
           text: 'Пожаловаться',
           style: 'destructive',
@@ -66,6 +65,14 @@ export default function PollCard({ poll, onVote, onLike }: PollCardProps) {
             Alert.alert('Спасибо', 'Ваша жалоба отправлена на модерацию');
           },
         },
+        {
+          text: 'Не интересует',
+          onPress: () => {
+            console.log('Not interested:', poll.id);
+            Alert.alert('Понятно', 'Мы покажем меньше таких опросов');
+          },
+        },
+        { text: 'Отмена', style: 'cancel' },
       ]
     );
   };
@@ -169,7 +176,7 @@ export default function PollCard({ poll, onVote, onLike }: PollCardProps) {
             >
               <View style={styles.iconContainer}>
                 <IconSymbol
-                  size={28}
+                  size={32}
                   name={isLiked ? 'heart.fill' : 'heart'}
                   color={isLiked ? '#FF3B30' : BrandColors.white}
                 />
@@ -184,7 +191,7 @@ export default function PollCard({ poll, onVote, onLike }: PollCardProps) {
               activeOpacity={0.7}
             >
               <View style={styles.iconContainer}>
-                <IconSymbol size={28} name="square.and.arrow.up" color={BrandColors.white} />
+                <IconSymbol size={32} name="square.and.arrow.up" color={BrandColors.white} />
               </View>
             </TouchableOpacity>
 
@@ -195,7 +202,7 @@ export default function PollCard({ poll, onVote, onLike }: PollCardProps) {
               activeOpacity={0.7}
             >
               <View style={styles.iconContainer}>
-                <IconSymbol size={28} name="ellipsis" color={BrandColors.white} />
+                <IconSymbol size={32} name="ellipsis" color={BrandColors.white} />
               </View>
             </TouchableOpacity>
           </View>
@@ -333,26 +340,26 @@ const styles = StyleSheet.create({
   },
   sidePanel: {
     position: 'absolute',
-    right: 16,
+    right: 12,
     bottom: 140,
-    gap: 20,
+    gap: 24,
   },
   sidePanelButton: {
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   sidePanelText: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.white,
-    fontWeight: '600',
+    fontWeight: '700',
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,

@@ -3,6 +3,7 @@ import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import PollCard from '@/components/PollCard';
 import FeedHeader from '@/components/FeedHeader';
+import FilterModal, { FilterOptions } from '@/components/FilterModal';
 import { Poll } from '@/types/poll';
 import { BrandColors } from '@/constants/theme';
 
@@ -148,6 +149,7 @@ export default function FeedScreen() {
   const [activeTab, setActiveTab] = useState<'poll' | 'quiz'>('poll');
   const [polls, setPolls] = useState<Poll[]>(MOCK_POLLS);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [showFilterModal, setShowFilterModal] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
   const handleTabChange = (tab: 'poll' | 'quiz') => {
@@ -161,8 +163,13 @@ export default function FeedScreen() {
   };
 
   const handleFilterPress = () => {
-    // TODO: Show filter modal
-    console.log('Filter pressed');
+    setShowFilterModal(true);
+  };
+
+  const handleApplyFilters = (filters: FilterOptions) => {
+    // TODO: Apply filters to polls
+    console.log('Filters applied:', filters);
+    // Here you would filter the polls based on the selected filters
   };
 
   const handleVote = (pollId: string, optionId: string) => {
@@ -248,6 +255,13 @@ export default function FeedScreen() {
         removeClippedSubviews
         maxToRenderPerBatch={2}
         windowSize={3}
+      />
+
+      {/* Filter Modal */}
+      <FilterModal
+        visible={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        onApply={handleApplyFilters}
       />
     </View>
   );

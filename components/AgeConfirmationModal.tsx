@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Pressable,
 } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { BrandColors } from '@/constants/theme';
 
 interface AgeConfirmationModalProps {
@@ -35,7 +36,7 @@ export default function AgeConfirmationModal({ visible, onConfirm }: AgeConfirma
       animationType="fade"
       statusBarTranslucent
     >
-      <View style={styles.overlay}>
+      <BlurView intensity={80} tint="dark" style={styles.overlay}>
         <View style={styles.modalContainer}>
           {/* Title */}
           <Text style={styles.title}>Подтвердите ваш возраст</Text>
@@ -80,7 +81,7 @@ export default function AgeConfirmationModal({ visible, onConfirm }: AgeConfirma
             </Text>
           </View>
         </View>
-      </View>
+      </BlurView>
     </Modal>
   );
 }
@@ -88,17 +89,18 @@ export default function AgeConfirmationModal({ visible, onConfirm }: AgeConfirma
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
   },
   modalContainer: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: 'rgba(26, 26, 26, 0.95)',
     borderRadius: 20,
     padding: 28,
     width: '100%',
     maxWidth: 400,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   title: {
     fontSize: 22,

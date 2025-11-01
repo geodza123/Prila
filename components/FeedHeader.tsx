@@ -43,7 +43,7 @@ export default function FeedHeader({ activeTab, onTabChange, onFilterPress }: Fe
           onPress={onFilterPress}
           activeOpacity={0.7}
         >
-          <IconSymbol size={24} name="slider.horizontal.3" color={BrandColors.white} />
+          <IconSymbol size={24} name="line.3.horizontal.decrease.circle" color={BrandColors.white} />
         </TouchableOpacity>
       </View>
     </BlurView>
