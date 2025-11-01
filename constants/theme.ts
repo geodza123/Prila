@@ -27,6 +27,17 @@ export const Colors = {
   },
 };
 
+// PhotoVote Brand Colors
+export const BrandColors = {
+  primary: '#8B5CF6', // Фирменный фиолетовый цвет
+  primaryDark: '#7C3AED',
+  dark: '#0A0A0A', // Темный фон
+  white: '#FFFFFF',
+  black: '#000000',
+  gray: '#666666', // Для юридического текста
+  grayLight: '#999999',
+};
+
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */
