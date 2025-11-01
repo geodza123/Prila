@@ -1,0 +1,164 @@
+import { prisma } from '../lib/prisma'
+import { UpdateProfileRequest } from '../types'
+
+export class ProfileService {
+  // Get user profile
+  async getProfile(userId: string) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        phone: true,
+        username: true,
+        avatar: true,
+        xp: true,
+        level: true,
+        createdAt: true,
+        _count: {
+          select: {
+            polls: true,
+            votes: true,
+            favorites: true
+          }
+        }
+      }
+    })
+
+    if (!user) {
+      throw new Error('User not found')
+    }
+
+    // Calculate received votes (votes on user's polls)
+    const receivedVotes = await prisma.vote.count({
+      where: {
+        poll: {
+          userId
+        }
+      }
+    })
+
+    return {
+      ...user,
+      stats: {
+        pollsCreated: user._count.polls,
+        votesGiven: user._count.votes,
+        votesReceived: receivedVotes,
+        favorites: user._count.favorites
+      }
+    }
+  }
+
+  // Update user profile
+  async updateProfile(userId: string, data: UpdateProfileRequest) {
+    const { username, avatar } = data
+
+    // Check if username is taken
+    if (username) {
+      const existing = await prisma.user.findFirst({
+        where: {
+          username,
+          id: { not: userId }
+        }
+      })
+
+      if (existing) {
+        throw new Error('Username already taken')
+      }
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(username && { username }),
+        ...(avatar && { avatar })
+      }
+    })
+
+    return user
+  }
+
+  // Get leaderboard
+  async getLeaderboard(period: 'week' | 'month' | 'all' = 'all', limit: number = 50) {
+    const dateFilter = this.getDateFilter(period)
+
+    // Get top users by XP
+    const users = await prisma.user.findMany({
+      where: dateFilter ? {
+        createdAt: {
+          gte: dateFilter
+        }
+      } : undefined,
+      select: {
+        id: true,
+        username: true,
+        avatar: true,
+        xp: true,
+        level: true,
+        _count: {
+          select: {
+            polls: true,
+            votes: true
+          }
+        }
+      },
+      orderBy: {
+        xp: 'desc'
+      },
+      take: limit
+    })
+
+    return users.map((user, index) => ({
+      rank: index + 1,
+      ...user
+    }))
+  }
+
+  // Get user's rank
+  async getUserRank(userId: string, period: 'week' | 'month' | 'all' = 'all') {
+    const dateFilter = this.getDateFilter(period)
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        username: true,
+        avatar: true,
+        xp: true,
+        level: true
+      }
+    })
+
+    if (!user) {
+      throw new Error('User not found')
+    }
+
+    // Count users with more XP
+    const rank = await prisma.user.count({
+      where: {
+        xp: { gt: user.xp },
+        ...(dateFilter && {
+          createdAt: { gte: dateFilter }
+        })
+      }
+    }) + 1
+
+    return {
+      rank,
+      ...user
+    }
+  }
+
+  // Helper: Get date filter based on period
+  private getDateFilter(period: 'week' | 'month' | 'all'): Date | null {
+    const now = new Date()
+
+    switch (period) {
+      case 'week':
+        return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+      case 'month':
+        return new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+      default:
+        return null
+    }
+  }
+}

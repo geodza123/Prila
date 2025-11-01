@@ -1,0 +1,102 @@
+import Fastify from 'fastify'
+import cors from '@fastify/cors'
+import { prisma } from './lib/prisma'
+
+// Import routes
+import authRoutes from './routes/auth.routes'
+import pollsRoutes from './routes/polls.routes'
+import votesRoutes from './routes/votes.routes'
+import favoritesRoutes from './routes/favorites.routes'
+import profileRoutes from './routes/profile.routes'
+
+const PORT = parseInt(process.env.PORT || '3000')
+const HOST = process.env.HOST || '0.0.0.0'
+
+// Create Fastify instance
+const app = Fastify({
+  logger: {
+    level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+    transport: process.env.NODE_ENV === 'development'
+      ? { target: 'pino-pretty' }
+      : undefined
+  }
+})
+
+// Register CORS
+app.register(cors, {
+  origin: process.env.CORS_ORIGIN || '*',
+  credentials: true
+})
+
+// Health check endpoint
+app.get('/health', async (request, reply) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    return reply.send({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+      database: 'connected'
+    })
+  } catch (error) {
+    return reply.code(503).send({
+      status: 'error',
+      timestamp: new Date().toISOString(),
+      database: 'disconnected'
+    })
+  }
+})
+
+// Register API routes
+app.register(authRoutes, { prefix: '/api/auth' })
+app.register(pollsRoutes, { prefix: '/api/polls' })
+app.register(votesRoutes, { prefix: '/api/votes' })
+app.register(favoritesRoutes, { prefix: '/api/favorites' })
+app.register(profileRoutes, { prefix: '/api/profile' })
+
+// Global error handler
+app.setErrorHandler((error, request, reply) => {
+  app.log.error(error)
+
+  reply.status(error.statusCode || 500).send({
+    error: error.name || 'Internal Server Error',
+    message: error.message || 'Something went wrong',
+    statusCode: error.statusCode || 500
+  })
+})
+
+// Graceful shutdown
+const gracefulShutdown = async () => {
+  app.log.info('Shutting down gracefully...')
+
+  try {
+    await app.close()
+    await prisma.$disconnect()
+    app.log.info('Server closed successfully')
+    process.exit(0)
+  } catch (error) {
+    app.log.error('Error during shutdown:', error)
+    process.exit(1)
+  }
+}
+
+process.on('SIGTERM', gracefulShutdown)
+process.on('SIGINT', gracefulShutdown)
+
+// Start server
+const start = async () => {
+  try {
+    // Connect to database
+    await prisma.$connect()
+    app.log.info('Database connected')
+
+    // Start listening
+    await app.listen({ port: PORT, host: HOST })
+    app.log.info(`Server running on http://${HOST}:${PORT}`)
+    app.log.info(`Environment: ${process.env.NODE_ENV || 'development'}`)
+  } catch (error) {
+    app.log.error('Failed to start server:', error)
+    process.exit(1)
+  }
+}
+
+start()
