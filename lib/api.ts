@@ -1,0 +1,198 @@
+import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import Constants from 'expo-constants'
+import {
+  SendCodeRequest,
+  SendCodeResponse,
+  VerifyCodeRequest,
+  VerifyCodeResponse,
+  User,
+  Poll,
+  PollFilters,
+  CreatePollRequest,
+  VoteRequest,
+  VoteResponse,
+  Vote,
+  Profile,
+  LeaderboardEntry,
+  UpdateProfileRequest,
+  PresignedUrlRequest,
+  PresignedUrlResponse,
+  ApiError,
+} from './apiTypes'
+
+// Get API URL from environment
+const API_URL = Constants.expoConfig?.extra?.apiUrl || 'http://localhost:3000/api'
+
+const TOKEN_KEY = '@photowite_token'
+
+class ApiClient {
+  private client: AxiosInstance
+
+  constructor() {
+    this.client = axios.create({
+      baseURL: API_URL,
+      timeout: 30000,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    // Request interceptor - add auth token
+    this.client.interceptors.request.use(
+      async (config: InternalAxiosRequestConfig) => {
+        const token = await this.getToken()
+        if (token && config.headers) {
+          config.headers.Authorization = `Bearer ${token}`
+        }
+        return config
+      },
+      (error) => Promise.reject(error)
+    )
+
+    // Response interceptor - handle errors
+    this.client.interceptors.response.use(
+      (response) => response,
+      async (error: AxiosError<ApiError>) => {
+        // If 401, clear token and redirect to auth
+        if (error.response?.status === 401) {
+          await this.clearToken()
+        }
+
+        // Format error message
+        const message = error.response?.data?.message || error.message || 'An error occurred'
+        throw new Error(message)
+      }
+    )
+  }
+
+  // Token management
+  async getToken(): Promise<string | null> {
+    try {
+      return await AsyncStorage.getItem(TOKEN_KEY)
+    } catch (error) {
+      console.error('Error getting token:', error)
+      return null
+    }
+  }
+
+  async setToken(token: string): Promise<void> {
+    try {
+      await AsyncStorage.setItem(TOKEN_KEY, token)
+    } catch (error) {
+      console.error('Error setting token:', error)
+    }
+  }
+
+  async clearToken(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(TOKEN_KEY)
+    } catch (error) {
+      console.error('Error clearing token:', error)
+    }
+  }
+
+  // Auth endpoints
+  async sendCode(data: SendCodeRequest): Promise<SendCodeResponse> {
+    const response = await this.client.post<SendCodeResponse>('/auth/send-code', data)
+    return response.data
+  }
+
+  async verifyCode(data: VerifyCodeRequest): Promise<VerifyCodeResponse> {
+    const response = await this.client.post<VerifyCodeResponse>('/auth/verify', data)
+    return response.data
+  }
+
+  async getMe(): Promise<User> {
+    const response = await this.client.get<User>('/auth/me')
+    return response.data
+  }
+
+  // Poll endpoints
+  async getPolls(filters?: PollFilters): Promise<Poll[]> {
+    const response = await this.client.get<Poll[]>('/polls', { params: filters })
+    return response.data
+  }
+
+  async getPoll(id: string): Promise<Poll> {
+    const response = await this.client.get<Poll>(`/polls/${id}`)
+    return response.data
+  }
+
+  async createPoll(data: CreatePollRequest): Promise<Poll> {
+    const response = await this.client.post<Poll>('/polls', data)
+    return response.data
+  }
+
+  // Vote endpoints
+  async vote(data: VoteRequest): Promise<VoteResponse> {
+    const response = await this.client.post<VoteResponse>('/votes', data)
+    return response.data
+  }
+
+  async getVotingHistory(): Promise<Vote[]> {
+    const response = await this.client.get<Vote[]>('/votes/history')
+    return response.data
+  }
+
+  // Favorites endpoints
+  async addFavorite(pollId: string): Promise<void> {
+    await this.client.post('/favorites', { pollId })
+  }
+
+  async removeFavorite(pollId: string): Promise<void> {
+    await this.client.delete(`/favorites/${pollId}`)
+  }
+
+  async getFavorites(): Promise<Poll[]> {
+    const response = await this.client.get<Poll[]>('/favorites')
+    return response.data
+  }
+
+  async checkFavorite(pollId: string): Promise<{ isFavorited: boolean }> {
+    const response = await this.client.get<{ isFavorited: boolean }>(`/favorites/${pollId}/check`)
+    return response.data
+  }
+
+  // Profile endpoints
+  async getProfile(): Promise<Profile> {
+    const response = await this.client.get<Profile>('/profile')
+    return response.data
+  }
+
+  async updateProfile(data: UpdateProfileRequest): Promise<User> {
+    const response = await this.client.patch<User>('/profile', data)
+    return response.data
+  }
+
+  async getLeaderboard(): Promise<LeaderboardEntry[]> {
+    const response = await this.client.get<LeaderboardEntry[]>('/profile/leaderboard')
+    return response.data
+  }
+
+  async getRank(): Promise<{ rank: number }> {
+    const response = await this.client.get<{ rank: number }>('/profile/rank')
+    return response.data
+  }
+
+  // Upload endpoints
+  async getPresignedUrl(data: PresignedUrlRequest): Promise<PresignedUrlResponse> {
+    const response = await this.client.post<PresignedUrlResponse>('/upload/presigned-url', data)
+    return response.data
+  }
+
+  async deleteFile(key: string): Promise<void> {
+    await this.client.delete(`/upload/${encodeURIComponent(key)}`)
+  }
+
+  // Upload image to presigned URL (direct to S3/MinIO)
+  async uploadImage(presignedUrl: string, file: Blob | File, contentType: string): Promise<void> {
+    await axios.put(presignedUrl, file, {
+      headers: {
+        'Content-Type': contentType,
+      },
+    })
+  }
+}
+
+export const api = new ApiClient()

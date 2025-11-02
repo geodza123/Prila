@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Image,
   Linking,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -15,10 +16,28 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { AntDesign, FontAwesome, Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
 import AgeConfirmationModal from '@/components/AgeConfirmationModal';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { isAuthenticated, isLoading } = useAuth();
   const [showAgeModal, setShowAgeModal] = useState(false);
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthenticated, isLoading]);
+
+  // Show loading while checking auth
+  if (isLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <ActivityIndicator size="large" color={BrandColors.primary} />
+      </View>
+    );
+  }
 
   const handleAppleSignIn = () => {
     // Show age confirmation modal first
@@ -40,8 +59,8 @@ export default function WelcomeScreen() {
   const handleAgeConfirmed = () => {
     // Close modal
     setShowAgeModal(false);
-    // Navigate to main feed
-    router.push('/(tabs)');
+    // Navigate to phone auth
+    router.push('/auth/phone-input');
   };
 
   const handleTermsPress = () => {
@@ -228,5 +247,9 @@ const styles = StyleSheet.create({
   link: {
     color: BrandColors.primary,
     textDecorationLine: 'underline',
+  },
+  loadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

@@ -5,23 +5,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
-
-// Mock user data
-const MOCK_USER = {
-  avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-  username: 'User12345',
-  level: 12,
-  currentXP: 150,
-  nextLevelXP: 400,
-  stats: {
-    pollsCreated: 42,
-    votesReceived: 12856,
-    votesGiven: 3102,
-  },
-};
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { user, logout } = useAuth();
+
+  // Calculate XP for next level (simple formula: level * 100)
+  const nextLevelXP = user ? (user.level + 1) * 100 : 100;
+  const currentXP = user?.xp || 0;
+  const xpForCurrentLevel = user ? user.level * 100 : 0;
+  const xpInCurrentLevel = currentXP - xpForCurrentLevel;
+  const xpNeededForNextLevel = nextLevelXP - xpForCurrentLevel;
+  const xpPercentage = (xpInCurrentLevel / xpNeededForNextLevel) * 100;
 
   const handleVotingHistory = () => {
     router.push('/voting-history');
@@ -35,7 +31,10 @@ export default function ProfileScreen() {
     router.push('/settings');
   };
 
-  const xpPercentage = (MOCK_USER.currentXP / MOCK_USER.nextLevelXP) * 100;
+  const handleLogout = async () => {
+    await logout();
+    router.replace('/');
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -53,37 +52,44 @@ export default function ProfileScreen() {
       >
         {/* User Info */}
         <View style={styles.userInfoContainer}>
-          <Image
-            source={{ uri: MOCK_USER.avatar }}
-            style={styles.avatar}
-            defaultSource={require('@/assets/images/partial-react-logo.png')}
-          />
-          <Text style={styles.username}>{MOCK_USER.username}</Text>
-          <Text style={styles.level}>Уровень {MOCK_USER.level}</Text>
+          {user?.avatar ? (
+            <Image
+              source={{ uri: user.avatar }}
+              style={styles.avatar}
+            />
+          ) : (
+            <View style={styles.avatarPlaceholder}>
+              <Text style={styles.avatarPlaceholderText}>
+                {user?.username?.charAt(0).toUpperCase() || user?.phone?.slice(-2) || '?'}
+              </Text>
+            </View>
+          )}
+          <Text style={styles.username}>{user?.username || user?.phone || 'Пользователь'}</Text>
+          <Text style={styles.level}>Уровень {user?.level || 1}</Text>
         </View>
 
         {/* XP Progress */}
         <View style={styles.xpContainer}>
           <View style={styles.progressBarBg}>
-            <View style={[styles.progressBar, { width: `${xpPercentage}%` }]} />
+            <View style={[styles.progressBar, { width: `${Math.min(xpPercentage, 100)}%` }]} />
           </View>
           <Text style={styles.xpText}>
-            {MOCK_USER.currentXP} / {MOCK_USER.nextLevelXP} XP до следующего уровня
+            {xpInCurrentLevel} / {xpNeededForNextLevel} XP до следующего уровня
           </Text>
         </View>
 
         {/* Statistics */}
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{MOCK_USER.stats.pollsCreated}</Text>
+            <Text style={styles.statValue}>0</Text>
             <Text style={styles.statLabel}>Создано опросов</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{MOCK_USER.stats.votesReceived.toLocaleString()}</Text>
+            <Text style={styles.statValue}>0</Text>
             <Text style={styles.statLabel}>Получено голосов</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{MOCK_USER.stats.votesGiven.toLocaleString()}</Text>
+            <Text style={styles.statValue}>0</Text>
             <Text style={styles.statLabel}>Отдано голосов</Text>
           </View>
         </View>
@@ -129,6 +135,19 @@ export default function ProfileScreen() {
             </View>
             <IconSymbol size={20} name="chevron.right" color={BrandColors.gray} />
           </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={handleLogout}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuItemLeft}>
+              <IconSymbol size={24} name="arrow.right.square" color="#FF453A" />
+              <Text style={[styles.menuItemText, { color: '#FF453A' }]}>Выйти</Text>
+            </View>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -167,6 +186,20 @@ const styles = StyleSheet.create({
     borderRadius: 50,
     marginBottom: 16,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  avatarPlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginBottom: 16,
+    backgroundColor: BrandColors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarPlaceholderText: {
+    fontSize: 40,
+    fontWeight: '700',
+    color: BrandColors.white,
   },
   username: {
     fontSize: 20,

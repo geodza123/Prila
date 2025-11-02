@@ -1,0 +1,92 @@
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { api } from '@/lib/api'
+import { User } from '@/lib/apiTypes'
+
+interface AuthContextType {
+  user: User | null
+  isAuthenticated: boolean
+  isLoading: boolean
+  login: (phone: string, code: string) => Promise<void>
+  logout: () => Promise<void>
+  refreshUser: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+interface AuthProviderProps {
+  children: ReactNode
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  // Check if user is already authenticated on mount
+  useEffect(() => {
+    checkAuth()
+  }, [])
+
+  const checkAuth = async () => {
+    try {
+      const token = await api.getToken()
+      if (token) {
+        const userData = await api.getMe()
+        setUser(userData)
+      }
+    } catch (error) {
+      console.error('Auth check failed:', error)
+      await api.clearToken()
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const login = async (phone: string, code: string) => {
+    try {
+      const response = await api.verifyCode({ phone, code })
+      await api.setToken(response.token)
+      setUser(response.user)
+    } catch (error) {
+      console.error('Login failed:', error)
+      throw error
+    }
+  }
+
+  const logout = async () => {
+    try {
+      await api.clearToken()
+      setUser(null)
+    } catch (error) {
+      console.error('Logout failed:', error)
+    }
+  }
+
+  const refreshUser = async () => {
+    try {
+      const userData = await api.getMe()
+      setUser(userData)
+    } catch (error) {
+      console.error('Refresh user failed:', error)
+      throw error
+    }
+  }
+
+  const value: AuthContextType = {
+    user,
+    isAuthenticated: !!user,
+    isLoading,
+    login,
+    logout,
+    refreshUser,
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}
