@@ -186,67 +186,80 @@ curl -X POST http://localhost:3000/api/polls \
 
 ---
 
-# CHECKPOINT 2: Mobile App - API Client & Auth Flow
+# CHECKPOINT 2: Mobile App - API Client & Auth Flow ✅
+
+**Статус:** ЗАВЕРШЕН
 
 **Цель:** Интегрировать мобильное приложение с backend API, реализовать phone auth
 
-## Задачи
+## Выполнено
 
-### 2.1 API Client setup
+### 2.1 API Client setup ✅
 
-- [ ] Установить `axios` или использовать `fetch`
-- [ ] Создать `lib/api.ts`:
-  - Base URL из env (`EXPO_PUBLIC_API_URL`)
-  - Axios instance с interceptors
+- ✅ Установлен `axios` и `@react-native-async-storage/async-storage`
+- ✅ Создан `lib/api.ts`:
+  - Base URL из env (app.json extra.apiUrl)
+  - Axios instance с interceptors для авто-добавления токена
   - JWT token management (AsyncStorage)
-  - Error handling
+  - Error handling с автоматической очисткой токена при 401
   - TypeScript типы для всех endpoints
-- [ ] Создать `lib/apiTypes.ts` - типы для API responses
-- [ ] Коммит: `Mobile: API client setup`
+- ✅ Создан `lib/apiTypes.ts` - типы для API requests/responses
+- ✅ Коммит: `feat: Add phone auth integration with backend API (Checkpoint 2)`
 
-### 2.2 Environment variables
+### 2.2 Environment variables ✅
 
-- [ ] Создать `.env` файл
-- [ ] `EXPO_PUBLIC_API_URL=http://YOUR_BACKEND_URL:3000/api`
-- [ ] `EXPO_PUBLIC_S3_BUCKET=your-bucket-name`
-- [ ] Использовать `expo-constants` для доступа к env
-- [ ] Коммит: `Mobile: Environment configuration`
+- ✅ Создан `.env` файл (добавлен в .gitignore)
+- ✅ Создан `.env.example` для документации
+- ✅ `EXPO_PUBLIC_API_URL=http://localhost:3000/api`
+- ✅ `EXPO_PUBLIC_S3_BUCKET=photowite`
+- ✅ Использован `expo-constants` для доступа к env
+- ✅ Добавлен apiUrl в app.json extra config
 
-### 2.3 Auth context & storage
+### 2.3 Auth context & storage ✅
 
-- [ ] Создать `contexts/AuthContext.tsx`:
-  - `user` state
-  - `token` state
+- ✅ Создан `contexts/AuthContext.tsx`:
+  - `user` state (User | null)
+  - `isAuthenticated` флаг
+  - `isLoading` state для проверки токена
   - `login(phone, code)` функция
   - `logout()` функция
-  - `isAuthenticated` флаг
-- [ ] Использовать `AsyncStorage` для persist токена
-- [ ] Auto-login при запуске приложения (проверка сохраненного токена)
-- [ ] Коммит: `Mobile: Auth context and storage`
+  - `refreshUser()` функция
+- ✅ AsyncStorage для persist токена
+- ✅ Auto-login при запуске приложения (checkAuth в useEffect)
+- ✅ AuthProvider обернул весь app в app/_layout.tsx
 
-### 2.4 Phone auth screens
+### 2.4 Phone auth screens ✅
 
-- [ ] Создать `app/auth/phone-input.tsx`:
-  - Input для номера телефона
+- ✅ Создан `app/auth/phone-input.tsx`:
+  - Input для номера телефона с auto-format
   - Валидация формата (+7XXXXXXXXXX)
-  - Кнопка "Send Code"
+  - Кнопка "Получить код"
   - Вызов `POST /api/auth/send-code`
-  - Navigation на code-verification экран
-- [ ] Создать `app/auth/code-verification.tsx`:
-  - 6-значный код input (можно использовать библиотеку для OTP)
-  - Кнопка "Verify"
+  - Navigation на code-verification экран с параметром phone
+  - Dark theme дизайн с BrandColors
+- ✅ Создан `app/auth/code-verification.tsx`:
+  - 6-значный код input с auto-submit
+  - Кнопка "Подтвердить"
   - Вызов `POST /api/auth/verify`
-  - Сохранение JWT токена
-  - Navigation на главный экран
-  - Кнопка "Resend Code"
-- [ ] Коммит: `Mobile: Phone auth screens`
+  - Сохранение JWT токена через AuthContext
+  - Navigation на главный экран после успешной верификации
+  - Кнопка "Отправить код повторно"
+  - Кнопка "Изменить номер телефона"
+  - Hint для dev mode (код: 111111)
+- ✅ Создан `app/auth/_layout.tsx` для auth роутов
 
-### 2.5 Protected routes
+### 2.5 Protected routes ✅
 
-- [ ] Обернуть tabs navigation в AuthGuard
-- [ ] Редирект на phone-input если нет токена
-- [ ] Отображение loading state при проверке токена
-- [ ] Коммит: `Mobile: Protected routes`
+- ✅ Обернут tabs navigation в auth check (app/(tabs)/_layout.tsx)
+- ✅ Редирект на `/` если нет токена
+- ✅ Редирект на `/(tabs)` если уже залогинен (app/index.tsx)
+- ✅ Отображение loading state при проверке токена
+- ✅ Обновлен app/index.tsx для редиректа авторизованных пользователей
+- ✅ Обновлен app/(tabs)/profile.tsx:
+  - Интеграция с реальными данными пользователя
+  - Кнопка "Выйти" с вызовом logout()
+  - Avatar placeholder с инициалами
+  - XP прогресс с расчетом уровней
 
 **Тестирование:**
 

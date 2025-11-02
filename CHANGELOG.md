@@ -1,8 +1,22 @@
 # Changelog
 
-## [Unreleased] - 2025-11-01
+## [Unreleased] - 2025-11-02
 
 ### Added
+- **Mobile App - Phone Auth Integration** (Checkpoint 2 ✅)
+  - API client with axios and AsyncStorage for token management
+  - TypeScript types for all API endpoints (lib/apiTypes.ts)
+  - Auth context with login/logout/auto-login functionality
+  - Phone input screen with Russian format validation (+7XXXXXXXXXX)
+  - 6-digit code verification screen with auto-submit
+  - Protected routes with auth check and redirect
+  - Profile screen integrated with real user data
+  - JWT token persistence across app restarts
+  - Loading states during auth checks
+  - Environment configuration (.env, app.json)
+  - Dependencies: axios, @react-native-async-storage/async-storage
+  - Status: **INTEGRATED, READY FOR TESTING**
+
 - **MinIO S3-Compatible Storage** (Checkpoint 1.2 ✅)
   - MinIO service added to Docker Compose (ports 9000 API, 9001 Web UI)
   - AWS SDK for S3-compatible operations (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`)
