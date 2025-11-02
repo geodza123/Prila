@@ -3,6 +3,19 @@
 ## [Unreleased] - 2025-11-01
 
 ### Added
+- **MinIO S3-Compatible Storage** (Checkpoint 1.2 ✅)
+  - MinIO service added to Docker Compose (ports 9000 API, 9001 Web UI)
+  - AWS SDK for S3-compatible operations (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`)
+  - Upload service with presigned URL generation for direct client uploads
+  - Automatic bucket creation on startup
+  - Image type validation (JPEG, PNG, WebP)
+  - File size limit: 10MB
+  - Endpoints:
+    - `POST /api/upload/presigned-url` - Get presigned URL for upload (5min expiration)
+    - `DELETE /api/upload/:key` - Delete uploaded file
+  - Environment variables: `MINIO_ENDPOINT`, `MINIO_PORT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`, `MINIO_USE_SSL`
+  - Status: **TESTED AND WORKING**
+
 - **SMS.RU Integration** (Checkpoint 1.1 ✅)
   - Integrated SMS.RU API for phone verification
   - Axios HTTP client for API requests
