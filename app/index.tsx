@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
+import { useRouter, Redirect } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { AntDesign, FontAwesome, Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
@@ -23,13 +23,6 @@ export default function WelcomeScreen() {
   const { isAuthenticated, isLoading } = useAuth();
   const [showAgeModal, setShowAgeModal] = useState(false);
 
-  // Redirect if already authenticated
-  useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      router.replace('/(tabs)');
-    }
-  }, [isAuthenticated, isLoading]);
-
   // Show loading while checking auth
   if (isLoading) {
     return (
@@ -37,6 +30,11 @@ export default function WelcomeScreen() {
         <ActivityIndicator size="large" color={BrandColors.primary} />
       </View>
     );
+  }
+
+  // Redirect if already authenticated
+  if (isAuthenticated) {
+    return <Redirect href="/(tabs)" />;
   }
 
   const handleAppleSignIn = () => {
