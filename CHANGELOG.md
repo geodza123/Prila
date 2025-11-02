@@ -2,6 +2,17 @@
 
 ## [Unreleased] - 2025-11-01
 
+### Added
+- **SMS.RU Integration** (Checkpoint 1.1 ✅)
+  - Integrated SMS.RU API for phone verification
+  - Axios HTTP client for API requests
+  - Test mode support (`SMS_RU_TEST_MODE=true`) to avoid balance consumption
+  - Graceful fallback to console logging if API not configured
+  - Environment variables: `SMS_RU_API_ID`, `SMS_RU_TEST_MODE`
+  - Maintains dev mode with fixed code `111111` for development
+
+## [Version 0.1.0] - 2025-11-01
+
 ### Backend Testing Results
 
 #### ✅ Environment Setup
