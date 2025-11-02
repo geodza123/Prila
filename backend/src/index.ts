@@ -8,6 +8,7 @@ import pollsRoutes from './routes/polls.routes'
 import votesRoutes from './routes/votes.routes'
 import favoritesRoutes from './routes/favorites.routes'
 import profileRoutes from './routes/profile.routes'
+import uploadRoutes from './routes/upload.routes'
 
 const PORT = parseInt(process.env.PORT || '3000')
 const HOST = process.env.HOST || '0.0.0.0'
@@ -52,6 +53,7 @@ app.register(pollsRoutes, { prefix: '/api/polls' })
 app.register(votesRoutes, { prefix: '/api/votes' })
 app.register(favoritesRoutes, { prefix: '/api/favorites' })
 app.register(profileRoutes, { prefix: '/api/profile' })
+app.register(uploadRoutes, { prefix: '/api/upload' })
 
 // Global error handler
 app.setErrorHandler((error, request, reply) => {
