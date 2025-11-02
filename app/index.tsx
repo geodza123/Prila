@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter, Redirect } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { AntDesign, FontAwesome, Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
@@ -23,6 +23,13 @@ export default function WelcomeScreen() {
   const { isAuthenticated, isLoading } = useAuth();
   const [showAgeModal, setShowAgeModal] = useState(false);
 
+  // Redirect to tabs if authenticated
+  React.useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthenticated, isLoading]);
+
   // Show loading while checking auth
   if (isLoading) {
     return (
@@ -32,9 +39,9 @@ export default function WelcomeScreen() {
     );
   }
 
-  // Redirect if already authenticated
+  // Don't render welcome screen if authenticated
   if (isAuthenticated) {
-    return <Redirect href="/(tabs)" />;
+    return null;
   }
 
   const handleAppleSignIn = () => {

@@ -1,5 +1,5 @@
-import { Tabs, Redirect } from 'expo-router';
-import React from 'react';
+import { Tabs, useRouter, useSegments } from 'expo-router';
+import React, { useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import BottomTabBar from '@/components/BottomTabBar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -7,6 +7,20 @@ import { BrandColors } from '@/constants/theme';
 
 export default function TabLayout() {
   const { isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+  const segments = useSegments();
+
+  // Handle auth redirect
+  useEffect(() => {
+    if (isLoading) return;
+
+    const inTabs = segments[0] === '(tabs)';
+
+    if (!isAuthenticated && inTabs) {
+      // User is not authenticated but trying to access tabs
+      router.replace('/');
+    }
+  }, [isAuthenticated, isLoading, segments]);
 
   // Show loading while checking auth
   if (isLoading) {
@@ -17,9 +31,9 @@ export default function TabLayout() {
     );
   }
 
-  // Redirect if not authenticated
+  // Don't render tabs if not authenticated
   if (!isAuthenticated) {
-    return <Redirect href="/" />;
+    return null;
   }
 
   return (

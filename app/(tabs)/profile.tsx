@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter, Redirect } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,7 +10,6 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Calculate XP for next level (simple formula: level * 100)
   const nextLevelXP = user ? (user.level + 1) * 100 : 100;
@@ -45,18 +44,13 @@ export default function ProfileScreen() {
           text: 'Выйти',
           style: 'destructive',
           onPress: async () => {
-            setIsLoggingOut(true);
             await logout();
+            // Navigation will be handled by (tabs)/_layout.tsx
           },
         },
       ]
     );
   };
-
-  // Redirect to welcome screen after logout
-  if (isLoggingOut && !user) {
-    return <Redirect href="/" />;
-  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
