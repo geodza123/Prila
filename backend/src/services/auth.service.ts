@@ -7,8 +7,10 @@ const SMS_CODES = new Map<string, string>()
 export class AuthService {
   // Send verification code to phone
   async sendVerificationCode(phone: string): Promise<void> {
-    // Generate 6-digit code
-    const code = Math.floor(100000 + Math.random() * 900000).toString()
+    // Generate 6-digit code (use fixed code in dev mode)
+    const code = process.env.NODE_ENV === 'development'
+      ? '111111'
+      : Math.floor(100000 + Math.random() * 900000).toString()
 
     // Store code temporarily (in production use Redis with TTL)
     SMS_CODES.set(phone, code)

@@ -34,7 +34,7 @@
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.10.2",
-    "pino-pretty": "^14.0.3",
+    "pino-pretty": "^11.0.0",
     "prisma": "^6.5.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
