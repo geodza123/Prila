@@ -45,7 +45,7 @@ export default function ProfileScreen() {
           style: 'destructive',
           onPress: async () => {
             await logout();
-            // Navigation will be handled by (tabs)/_layout.tsx
+            // Navigation will happen automatically via (tabs)/_layout useEffect
           },
         },
       ]

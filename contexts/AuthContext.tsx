@@ -36,6 +36,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (error) {
       console.error('Auth check failed:', error)
       await api.clearToken()
+      setUser(null)
     } finally {
       setIsLoading(false)
     }

@@ -23,25 +23,29 @@ export default function WelcomeScreen() {
   const { isAuthenticated, isLoading } = useAuth();
   const [showAgeModal, setShowAgeModal] = useState(false);
 
-  // Redirect to tabs if authenticated
+  // Redirect to tabs when authenticated
   React.useEffect(() => {
     if (!isLoading && isAuthenticated) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isLoading, isAuthenticated]);
 
   // Show loading while checking auth
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.loadingContainer]}>
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={BrandColors.primary} />
       </View>
     );
   }
 
-  // Don't render welcome screen if authenticated
+  // If authenticated, show loading while navigating
   if (isAuthenticated) {
-    return null;
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={BrandColors.primary} />
+      </View>
+    );
   }
 
   const handleAppleSignIn = () => {
@@ -252,9 +256,5 @@ const styles = StyleSheet.create({
   link: {
     color: BrandColors.primary,
     textDecorationLine: 'underline',
-  },
-  loadingContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });

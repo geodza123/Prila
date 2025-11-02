@@ -63,6 +63,8 @@ export class AuthService {
 
     // Store code temporarily (in production use Redis with TTL)
     SMS_CODES.set(phone, code)
+    console.log(`🔑 Stored code for phone "${phone}": ${code}`)
+    console.log(`📋 Current SMS_CODES map:`, Array.from(SMS_CODES.entries()))
 
     // Send SMS via SMS.RU (or fallback to console)
     await this.sendSMS(phone, code)
@@ -71,13 +73,20 @@ export class AuthService {
     setTimeout(() => SMS_CODES.delete(phone), 5 * 60 * 1000)
   }
 
-  // Verify code and return JWT token
-  async verifyCode(phone: string, code: string): Promise<string> {
+  // Verify code and return JWT token + user data
+  async verifyCode(phone: string, code: string): Promise<{ token: string; user: any }> {
+    console.log(`🔍 Verifying code for phone "${phone}": ${code}`)
+    console.log(`📋 Current SMS_CODES map:`, Array.from(SMS_CODES.entries()))
+
     const storedCode = SMS_CODES.get(phone)
+    console.log(`💾 Stored code for this phone: ${storedCode}`)
 
     if (!storedCode || storedCode !== code) {
+      console.log(`❌ Code mismatch! Stored: "${storedCode}", Received: "${code}"`)
       throw new Error('Invalid or expired verification code')
     }
+
+    console.log(`✅ Code verified successfully for ${phone}`)
 
     // Remove used code
     SMS_CODES.delete(phone)
@@ -97,7 +106,19 @@ export class AuthService {
       phone: user.phone
     })
 
-    return token
+    // Return both token and user data
+    return {
+      token,
+      user: {
+        id: user.id,
+        phone: user.phone,
+        username: user.username,
+        avatar: user.avatar,
+        xp: user.xp,
+        level: user.level,
+        createdAt: user.createdAt
+      }
+    }
   }
 
   // Get user by ID

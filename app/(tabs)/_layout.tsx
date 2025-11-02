@@ -1,4 +1,4 @@
-import { Tabs, useRouter, useSegments } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import BottomTabBar from '@/components/BottomTabBar';
@@ -6,21 +6,15 @@ import { useAuth } from '@/contexts/AuthContext';
 import { BrandColors } from '@/constants/theme';
 
 export default function TabLayout() {
-  const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
-  const segments = useSegments();
+  const { isAuthenticated, isLoading } = useAuth();
 
-  // Handle auth redirect
+  // Redirect to welcome screen when logged out
   useEffect(() => {
-    if (isLoading) return;
-
-    const inTabs = segments[0] === '(tabs)';
-
-    if (!isAuthenticated && inTabs) {
-      // User is not authenticated but trying to access tabs
+    if (!isLoading && !isAuthenticated) {
       router.replace('/');
     }
-  }, [isAuthenticated, isLoading, segments]);
+  }, [isLoading, isAuthenticated]);
 
   // Show loading while checking auth
   if (isLoading) {
@@ -31,9 +25,13 @@ export default function TabLayout() {
     );
   }
 
-  // Don't render tabs if not authenticated
+  // If not authenticated, show loading while navigating
   if (!isAuthenticated) {
-    return null;
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: BrandColors.dark }}>
+        <ActivityIndicator size="large" color={BrandColors.primary} />
+      </View>
+    );
   }
 
   return (

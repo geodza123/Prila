@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import {
   View,
   Text,
@@ -17,11 +17,19 @@ import { BrandColors } from '@/constants/theme'
 
 export default function CodeVerificationScreen() {
   const { phone } = useLocalSearchParams<{ phone: string }>()
-  const { login } = useAuth()
+  const { login, isAuthenticated } = useAuth()
   const [code, setCode] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isResending, setIsResending] = useState(false)
   const inputRef = useRef<TextInput>(null)
+  const isVerifying = useRef(false)
+
+  // Navigate to tabs when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.replace('/(tabs)')
+    }
+  }, [isAuthenticated])
 
   const handleCodeChange = (text: string) => {
     // Only allow digits and limit to 6 characters
@@ -35,6 +43,12 @@ export default function CodeVerificationScreen() {
   }
 
   const handleVerify = async (verificationCode?: string) => {
+    // Prevent multiple simultaneous verification attempts
+    if (isVerifying.current) {
+      console.log('Already verifying, skipping...')
+      return
+    }
+
     const codeToVerify = verificationCode || code
 
     if (codeToVerify.length !== 6) {
@@ -47,15 +61,16 @@ export default function CodeVerificationScreen() {
       return
     }
 
+    isVerifying.current = true
     setIsLoading(true)
     try {
       await login(phone, codeToVerify)
-      // Navigation will be handled by _layout.tsx based on auth state
-      router.replace('/(tabs)')
+      // Navigation will happen automatically via useEffect above
     } catch (error) {
       Alert.alert('Ошибка', error instanceof Error ? error.message : 'Неверный код')
       setCode('')
       inputRef.current?.focus()
+      isVerifying.current = false
     } finally {
       setIsLoading(false)
     }

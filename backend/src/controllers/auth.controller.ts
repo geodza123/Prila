@@ -12,6 +12,7 @@ export class AuthController {
   ) {
     try {
       const { phone } = request.body
+      console.log(`📞 /auth/send-code received phone: "${phone}"`)
 
       if (!phone || !/^\+?\d{10,15}$/.test(phone)) {
         return reply.code(400).send({
@@ -42,6 +43,7 @@ export class AuthController {
   ) {
     try {
       const { phone, code } = request.body
+      console.log(`📞 /auth/verify received phone: "${phone}", code: "${code}"`)
 
       if (!phone || !code) {
         return reply.code(400).send({
@@ -50,11 +52,12 @@ export class AuthController {
         })
       }
 
-      const token = await authService.verifyCode(phone, code)
+      const result = await authService.verifyCode(phone, code)
 
       return reply.send({
         success: true,
-        token
+        token: result.token,
+        user: result.user
       })
     } catch (error: any) {
       console.error('Verify error:', error)
