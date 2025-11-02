@@ -1,8 +1,8 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
+import { useRouter, Redirect } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Calculate XP for next level (simple formula: level * 100)
   const nextLevelXP = user ? (user.level + 1) * 100 : 100;
@@ -32,9 +33,30 @@ export default function ProfileScreen() {
   };
 
   const handleLogout = async () => {
-    await logout();
-    router.replace('/');
+    Alert.alert(
+      'Выход',
+      'Вы уверены, что хотите выйти?',
+      [
+        {
+          text: 'Отмена',
+          style: 'cancel',
+        },
+        {
+          text: 'Выйти',
+          style: 'destructive',
+          onPress: async () => {
+            setIsLoggingOut(true);
+            await logout();
+          },
+        },
+      ]
+    );
   };
+
+  // Redirect to welcome screen after logout
+  if (isLoggingOut && !user) {
+    return <Redirect href="/" />;
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -175,6 +197,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
+    paddingBottom: 100, // Add padding to prevent content from being hidden behind tab bar
   },
   userInfoContainer: {
     alignItems: 'center',
@@ -264,6 +287,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
     overflow: 'hidden',
+    marginTop: 16,
   },
   menuItem: {
     flexDirection: 'row',
