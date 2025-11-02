@@ -79,40 +79,58 @@
 
 ## Задачи
 
-### 1.1 SMS интеграция (Twilio или аналог)
+### 1.1 SMS интеграция (SMS.RU) ✅
 
-**Внешний сервис:** Twilio SMS API
+**Внешний сервис:** SMS.RU (российский сервис)
 
-- [ ] Создать аккаунт Twilio / получить API credentials
-- [ ] Установить `twilio` package в backend
-- [ ] Обновить `auth.service.ts`:
-  - Заменить mock SMS на реальную отправку через Twilio
-  - Оставить dev mode с фиксированным кодом для разработки
+- ✅ Установить `axios` package в backend
+- ✅ Обновить `auth.service.ts`:
+  - Интеграция SMS.RU API (https://sms.ru/sms/send)
+  - Поддержка тестового режима (test=1) без расхода баланса
+  - Graceful fallback на консольный вывод если API не настроен
+  - Оставить dev mode с фиксированным кодом 111111
   - Production mode с реальной отправкой SMS
-- [ ] Добавить env переменные: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`
-- [ ] Обработка ошибок отправки SMS
-- [ ] Rate limiting для SMS (не более 3 попыток в час на номер)
-- [ ] Коммит: `Backend: Twilio SMS integration for phone verification`
+- ✅ Добавить env переменные: `SMS_RU_API_ID`, `SMS_RU_TEST_MODE`
+- ✅ Обработка ошибок отправки SMS с fallback
+- ✅ Коммит: `feat: Add SMS.RU integration for phone verification`
 
-**Альтернативы:** Vonage (Nexmo), AWS SNS, Firebase Phone Auth
+**Как получить API ID:** https://sms.ru/?panel=api
 
-### 1.2 Image Storage интеграция (AWS S3 / Cloudflare R2)
+**Альтернативы:** SMSC.RU, Vonage (Nexmo), Twilio
 
-**Внешний сервис:** AWS S3 или Cloudflare R2
+### 1.2 Image Storage интеграция (MinIO)
 
-- [ ] Создать S3 bucket (или R2 bucket)
-- [ ] Настроить CORS для upload
-- [ ] Установить `@aws-sdk/client-s3` или `@aws-sdk/client-s3` для R2
+**Self-hosted сервис:** MinIO (S3-compatible storage)
+
+- [ ] Добавить MinIO в `docker-compose.yml`:
+  - MinIO server (порт 9000)
+  - MinIO console (порт 9001)
+  - Создать volume для данных
+  - Настроить сеть с backend и PostgreSQL
+- [ ] Установить `@aws-sdk/client-s3` для работы с MinIO (S3-compatible API)
 - [ ] Создать `backend/src/services/upload.service.ts`:
   - `generatePresignedUrl(filename, contentType)` - для прямого upload с клиента
   - `uploadImage(file)` - для upload через backend (опционально)
   - `deleteImage(key)` - удаление изображения
+  - Инициализация bucket при старте
 - [ ] Endpoint: `POST /api/upload/presigned-url` - генерация presigned URL для upload
 - [ ] Endpoint: `DELETE /api/upload/:key` - удаление изображения (admin/creator only)
-- [ ] Добавить env переменные: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME`, `S3_REGION`
-- [ ] Коммит: `Backend: AWS S3 image upload integration`
+- [ ] Добавить env переменные:
+  - `MINIO_ENDPOINT=localhost`
+  - `MINIO_PORT=9000`
+  - `MINIO_ACCESS_KEY=minioadmin`
+  - `MINIO_SECRET_KEY=minioadmin`
+  - `MINIO_BUCKET=photowite`
+  - `MINIO_USE_SSL=false` (для локальной разработки)
+- [ ] Коммит: `feat: Add MinIO S3-compatible storage integration`
 
-**Альтернативы:** Cloudflare R2, DigitalOcean Spaces, Backblaze B2, Supabase Storage
+**Преимущества MinIO:**
+- Self-hosted (локальный Docker контейнер)
+- S3-compatible API (легко мигрировать на AWS S3 при необходимости)
+- Бесплатно
+- Web UI для управления (http://localhost:9001)
+
+**Альтернативы для production:** AWS S3, Selectel Cloud Storage, VK Cloud, Yandex Object Storage
 
 ### 1.3 Image validation
 
