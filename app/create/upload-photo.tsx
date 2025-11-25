@@ -5,6 +5,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -12,20 +14,45 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
+import { useCreatePoll } from '@/contexts/CreatePollContext';
+import { api } from '@/lib/api';
 
 export default function UploadPhotoScreen() {
   const router = useRouter();
+  const { pollData, setImageUri, setImageUrl } = useCreatePoll();
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleBack = () => {
     router.back();
   };
 
-  const handleImageSelected = (imageUri: string) => {
-    // TODO: Save image URI to context/state
-    console.log('Image selected:', imageUri);
-    // Navigate to poll details screen
-    router.push('/create/poll-details');
+  const uploadImageToS3 = async (uri: string): Promise<string> => {
+    setIsUploading(true);
+    try {
+      // Upload via backend proxy (avoids CORS/network issues with direct S3 upload)
+      const filename = `poll-${Date.now()}.jpg`;
+      const result = await api.uploadImageViaProxy(uri, filename);
+      return result.publicUrl;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleImageSelected = async (imageUri: string) => {
+    setImageUri(imageUri);
+
+    try {
+      // Upload to S3 immediately
+      const uploadedUrl = await uploadImageToS3(imageUri);
+      setImageUrl(uploadedUrl);
+
+      // Navigate to poll details screen
+      router.push('/create/poll-details');
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      Alert.alert('Ошибка', 'Не удалось загрузить фото. Попробуйте снова.');
+    }
   };
 
   const handlePickImage = async () => {
@@ -54,7 +81,7 @@ export default function UploadPhotoScreen() {
       setIsLoading(false);
 
       if (!result.canceled && result.assets[0]) {
-        handleImageSelected(result.assets[0].uri);
+        await handleImageSelected(result.assets[0].uri);
       }
     } catch (error) {
       setIsLoading(false);
@@ -88,7 +115,7 @@ export default function UploadPhotoScreen() {
       setIsLoading(false);
 
       if (!result.canceled && result.assets[0]) {
-        handleImageSelected(result.assets[0].uri);
+        await handleImageSelected(result.assets[0].uri);
       }
     } catch (error) {
       setIsLoading(false);
@@ -96,6 +123,8 @@ export default function UploadPhotoScreen() {
       Alert.alert('Ошибка', 'Не удалось сделать снимок');
     }
   };
+
+  const isProcessing = isLoading || isUploading;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -107,6 +136,7 @@ export default function UploadPhotoScreen() {
           style={styles.backButton}
           onPress={handleBack}
           activeOpacity={0.7}
+          disabled={isProcessing}
         >
           <IconSymbol size={24} name="chevron.left" color={BrandColors.white} />
         </TouchableOpacity>
@@ -122,27 +152,43 @@ export default function UploadPhotoScreen() {
       <View style={styles.content}>
         <Text style={styles.title}>Покажите, о чём речь</Text>
 
-        {/* Dropzone */}
-        <TouchableOpacity
-          style={styles.dropzone}
-          onPress={handlePickImage}
-          activeOpacity={0.8}
-          disabled={isLoading}
-        >
-          <View style={styles.dropzoneContent}>
-            <IconSymbol size={48} name="cloud.upload" color={BrandColors.gray} />
-            <Text style={styles.dropzoneText}>
-              {isLoading ? 'Загрузка...' : 'Нажмите, чтобы загрузить фото'}
-            </Text>
+        {/* Preview or Dropzone */}
+        {pollData.imageUri ? (
+          <View style={styles.previewContainer}>
+            <Image source={{ uri: pollData.imageUri }} style={styles.previewImage} />
+            {isUploading && (
+              <View style={styles.uploadingOverlay}>
+                <ActivityIndicator size="large" color={BrandColors.white} />
+                <Text style={styles.uploadingText}>Загрузка...</Text>
+              </View>
+            )}
           </View>
-        </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.dropzone}
+            onPress={handlePickImage}
+            activeOpacity={0.8}
+            disabled={isProcessing}
+          >
+            <View style={styles.dropzoneContent}>
+              {isLoading ? (
+                <ActivityIndicator size="large" color={BrandColors.gray} />
+              ) : (
+                <IconSymbol size={48} name="cloud.upload" color={BrandColors.gray} />
+              )}
+              <Text style={styles.dropzoneText}>
+                {isLoading ? 'Загрузка...' : 'Нажмите, чтобы загрузить фото'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )}
 
         {/* Camera Button */}
         <TouchableOpacity
-          style={styles.cameraButton}
+          style={[styles.cameraButton, isProcessing && styles.buttonDisabled]}
           onPress={handleTakePhoto}
           activeOpacity={0.8}
-          disabled={isLoading}
+          disabled={isProcessing}
         >
           <IconSymbol size={24} name="camera" color={BrandColors.primary} />
           <Text style={styles.cameraButtonText}>Сделать снимок</Text>
@@ -222,6 +268,30 @@ const styles = StyleSheet.create({
     color: BrandColors.gray,
     textAlign: 'center',
   },
+  previewContainer: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 24,
+    minHeight: 280,
+    position: 'relative',
+  },
+  previewImage: {
+    width: '100%',
+    height: 280,
+    borderRadius: 16,
+  },
+  uploadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  uploadingText: {
+    fontSize: 16,
+    color: BrandColors.white,
+    fontWeight: '600',
+  },
   cameraButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -238,5 +308,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: BrandColors.primary,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
   },
 });

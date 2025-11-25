@@ -14,36 +14,43 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
-
-type AnswerType = 'options' | 'yesno' | 'scale';
+import { useCreatePoll, AnswerType } from '@/contexts/CreatePollContext';
 
 export default function PollDetailsScreen() {
   const router = useRouter();
-  const [question, setQuestion] = useState('');
-  const [answerType, setAnswerType] = useState<AnswerType>('options');
-  const [options, setOptions] = useState(['', '']);
-  const [scaleFrom, setScaleFrom] = useState('1');
-  const [scaleTo, setScaleTo] = useState('10');
+  const {
+    pollData,
+    setQuestion,
+    setAnswerType,
+    setOptions,
+    setScale,
+  } = useCreatePoll();
+
+  const [localQuestion, setLocalQuestion] = useState(pollData.question);
+  const [localAnswerType, setLocalAnswerType] = useState<AnswerType>(pollData.answerType);
+  const [localOptions, setLocalOptions] = useState(pollData.options);
+  const [localScaleFrom, setLocalScaleFrom] = useState(pollData.scaleFrom.toString());
+  const [localScaleTo, setLocalScaleTo] = useState(pollData.scaleTo.toString());
   const [isValid, setIsValid] = useState(false);
 
   const maxQuestionLength = 120;
 
   useEffect(() => {
     validateForm();
-  }, [question, answerType, options, scaleFrom, scaleTo]);
+  }, [localQuestion, localAnswerType, localOptions, localScaleFrom, localScaleTo]);
 
   const validateForm = () => {
     let valid = false;
 
-    if (question.trim().length > 0) {
-      if (answerType === 'options') {
-        const filledOptions = options.filter(opt => opt.trim().length > 0);
+    if (localQuestion.trim().length > 0) {
+      if (localAnswerType === 'options') {
+        const filledOptions = localOptions.filter(opt => opt.trim().length > 0);
         valid = filledOptions.length >= 2;
-      } else if (answerType === 'scale') {
-        const from = parseInt(scaleFrom);
-        const to = parseInt(scaleTo);
+      } else if (localAnswerType === 'scale') {
+        const from = parseInt(localScaleFrom);
+        const to = parseInt(localScaleTo);
         valid = !isNaN(from) && !isNaN(to) && from < to;
-      } else if (answerType === 'yesno') {
+      } else if (localAnswerType === 'yesno') {
         valid = true;
       }
     }
@@ -57,28 +64,32 @@ export default function PollDetailsScreen() {
 
   const handleNext = () => {
     if (isValid) {
-      // TODO: Save poll data
-      console.log('Poll data:', { question, answerType, options, scaleFrom, scaleTo });
+      // Save to context
+      setQuestion(localQuestion);
+      setAnswerType(localAnswerType);
+      setOptions(localOptions);
+      setScale(parseInt(localScaleFrom), parseInt(localScaleTo));
+
       router.push('/create/preview');
     }
   };
 
   const handleAddOption = () => {
-    if (options.length < 4) {
-      setOptions([...options, '']);
+    if (localOptions.length < 4) {
+      setLocalOptions([...localOptions, '']);
     }
   };
 
   const handleOptionChange = (index: number, value: string) => {
-    const newOptions = [...options];
+    const newOptions = [...localOptions];
     newOptions[index] = value;
-    setOptions(newOptions);
+    setLocalOptions(newOptions);
   };
 
   const handleRemoveOption = (index: number) => {
-    if (options.length > 2) {
-      const newOptions = options.filter((_, i) => i !== index);
-      setOptions(newOptions);
+    if (localOptions.length > 2) {
+      const newOptions = localOptions.filter((_, i) => i !== index);
+      setLocalOptions(newOptions);
     }
   };
 
@@ -120,13 +131,13 @@ export default function PollDetailsScreen() {
               style={styles.questionInput}
               placeholder="Введите ваш вопрос..."
               placeholderTextColor={BrandColors.gray}
-              value={question}
-              onChangeText={setQuestion}
+              value={localQuestion}
+              onChangeText={setLocalQuestion}
               maxLength={maxQuestionLength}
               multiline
             />
             <Text style={styles.charCounter}>
-              {question.length}/{maxQuestionLength}
+              {localQuestion.length}/{maxQuestionLength}
             </Text>
           </View>
 
@@ -137,15 +148,15 @@ export default function PollDetailsScreen() {
               <TouchableOpacity
                 style={[
                   styles.answerTypeButton,
-                  answerType === 'options' && styles.answerTypeButtonActive,
+                  localAnswerType === 'options' && styles.answerTypeButtonActive,
                 ]}
-                onPress={() => setAnswerType('options')}
+                onPress={() => setLocalAnswerType('options')}
                 activeOpacity={0.7}
               >
                 <Text
                   style={[
                     styles.answerTypeText,
-                    answerType === 'options' && styles.answerTypeTextActive,
+                    localAnswerType === 'options' && styles.answerTypeTextActive,
                   ]}
                 >
                   Варианты
@@ -155,15 +166,15 @@ export default function PollDetailsScreen() {
               <TouchableOpacity
                 style={[
                   styles.answerTypeButton,
-                  answerType === 'yesno' && styles.answerTypeButtonActive,
+                  localAnswerType === 'yesno' && styles.answerTypeButtonActive,
                 ]}
-                onPress={() => setAnswerType('yesno')}
+                onPress={() => setLocalAnswerType('yesno')}
                 activeOpacity={0.7}
               >
                 <Text
                   style={[
                     styles.answerTypeText,
-                    answerType === 'yesno' && styles.answerTypeTextActive,
+                    localAnswerType === 'yesno' && styles.answerTypeTextActive,
                   ]}
                 >
                   Да / Нет
@@ -173,15 +184,15 @@ export default function PollDetailsScreen() {
               <TouchableOpacity
                 style={[
                   styles.answerTypeButton,
-                  answerType === 'scale' && styles.answerTypeButtonActive,
+                  localAnswerType === 'scale' && styles.answerTypeButtonActive,
                 ]}
-                onPress={() => setAnswerType('scale')}
+                onPress={() => setLocalAnswerType('scale')}
                 activeOpacity={0.7}
               >
                 <Text
                   style={[
                     styles.answerTypeText,
-                    answerType === 'scale' && styles.answerTypeTextActive,
+                    localAnswerType === 'scale' && styles.answerTypeTextActive,
                   ]}
                 >
                   Шкала
@@ -191,10 +202,10 @@ export default function PollDetailsScreen() {
           </View>
 
           {/* Options Container */}
-          {answerType === 'options' && (
+          {localAnswerType === 'options' && (
             <View style={styles.section}>
               <Text style={styles.label}>Варианты ответов</Text>
-              {options.map((option, index) => (
+              {localOptions.map((option, index) => (
                 <View key={index} style={styles.optionRow}>
                   <TextInput
                     style={styles.optionInput}
@@ -203,7 +214,7 @@ export default function PollDetailsScreen() {
                     value={option}
                     onChangeText={(value) => handleOptionChange(index, value)}
                   />
-                  {options.length > 2 && (
+                  {localOptions.length > 2 && (
                     <TouchableOpacity
                       style={styles.removeButton}
                       onPress={() => handleRemoveOption(index)}
@@ -214,7 +225,7 @@ export default function PollDetailsScreen() {
                   )}
                 </View>
               ))}
-              {options.length < 4 && (
+              {localOptions.length < 4 && (
                 <TouchableOpacity
                   style={styles.addButton}
                   onPress={handleAddOption}
@@ -228,7 +239,7 @@ export default function PollDetailsScreen() {
           )}
 
           {/* Scale Configuration */}
-          {answerType === 'scale' && (
+          {localAnswerType === 'scale' && (
             <View style={styles.section}>
               <Text style={styles.label}>Настройка шкалы</Text>
               <View style={styles.scaleContainer}>
@@ -238,8 +249,8 @@ export default function PollDetailsScreen() {
                     style={styles.scaleInput}
                     placeholder="1"
                     placeholderTextColor={BrandColors.gray}
-                    value={scaleFrom}
-                    onChangeText={setScaleFrom}
+                    value={localScaleFrom}
+                    onChangeText={setLocalScaleFrom}
                     keyboardType="number-pad"
                   />
                 </View>
@@ -250,8 +261,8 @@ export default function PollDetailsScreen() {
                     style={styles.scaleInput}
                     placeholder="10"
                     placeholderTextColor={BrandColors.gray}
-                    value={scaleTo}
-                    onChangeText={setScaleTo}
+                    value={localScaleTo}
+                    onChangeText={setLocalScaleTo}
                     keyboardType="number-pad"
                   />
                 </View>
@@ -260,7 +271,7 @@ export default function PollDetailsScreen() {
           )}
 
           {/* Yes/No Notice */}
-          {answerType === 'yesno' && (
+          {localAnswerType === 'yesno' && (
             <View style={styles.section}>
               <View style={styles.noticeContainer}>
                 <IconSymbol size={20} name="info.circle" color={BrandColors.primary} />

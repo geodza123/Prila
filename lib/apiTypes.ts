@@ -124,12 +124,13 @@ export interface UpdateProfileRequest {
 export interface PresignedUrlRequest {
   filename: string
   contentType: string
+  folder?: string
 }
 
 export interface PresignedUrlResponse {
   uploadUrl: string
-  key: string
   publicUrl: string
+  key: string
   expiresIn: number
 }
 

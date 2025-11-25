@@ -1,5 +1,6 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand, CreateBucketCommand, HeadBucketCommand } from '@aws-sdk/client-s3'
+import { S3Client, PutObjectCommand, DeleteObjectCommand, CreateBucketCommand, HeadBucketCommand, PutBucketPolicyCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { Readable } from 'stream'
 
 /**
  * Upload Service for MinIO (S3-compatible storage)
@@ -36,7 +37,7 @@ export class UploadService {
   }
 
   /**
-   * Create bucket if it doesn't exist
+   * Create bucket if it doesn't exist and set public read policy
    */
   private async initializeBucket(): Promise<void> {
     try {
@@ -55,6 +56,36 @@ export class UploadService {
       } else {
         console.error('❌ Error checking bucket:', error)
       }
+    }
+
+    // Set public read policy for the bucket
+    await this.setBucketPublicPolicy()
+  }
+
+  /**
+   * Set bucket policy to allow public read access
+   */
+  private async setBucketPublicPolicy(): Promise<void> {
+    const policy = {
+      Version: '2012-10-17',
+      Statement: [
+        {
+          Effect: 'Allow',
+          Principal: '*',
+          Action: ['s3:GetObject'],
+          Resource: [`arn:aws:s3:::${this.bucket}/*`]
+        }
+      ]
+    }
+
+    try {
+      await this.s3Client.send(new PutBucketPolicyCommand({
+        Bucket: this.bucket,
+        Policy: JSON.stringify(policy)
+      }))
+      console.log(`✅ MinIO bucket "${this.bucket}" set to public read`)
+    } catch (error) {
+      console.error(`⚠️ Could not set bucket policy (may already be set):`, error)
     }
   }
 
@@ -144,5 +175,44 @@ export class UploadService {
   isValidFileSize(size: number, maxSize: number = 5): boolean {
     const maxBytes = maxSize * 1024 * 1024 // Convert MB to bytes
     return size <= maxBytes
+  }
+
+  /**
+   * Upload file directly to MinIO (proxy upload)
+   * @param filename - Name of the file
+   * @param contentType - MIME type
+   * @param data - File data as Buffer
+   * @returns Object with file key and public URL
+   */
+  async uploadFile(
+    filename: string,
+    contentType: string,
+    data: Buffer
+  ): Promise<{ key: string; publicUrl: string }> {
+    // Generate unique key with timestamp
+    const timestamp = Date.now()
+    const key = `uploads/${timestamp}-${filename}`
+
+    const command = new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      ContentType: contentType,
+      Body: data,
+    })
+
+    try {
+      await this.s3Client.send(command)
+      const publicUrl = this.getPublicUrl(key)
+
+      console.log(`✅ Uploaded file ${key}`)
+
+      return {
+        key,
+        publicUrl,
+      }
+    } catch (error) {
+      console.error('❌ Failed to upload file:', error)
+      throw new Error('Failed to upload file')
+    }
   }
 }

@@ -21,14 +21,16 @@ export class PollsController {
   ) {
     try {
       const { category, sort, status, isOfficial, limit, offset } = request.query
+      const userId = (request as any).userId // From auth middleware (optional)
 
       const polls = await pollsService.getPolls({
         category,
         sort,
         status,
-        isOfficial: isOfficial === 'true',
+        isOfficial: isOfficial !== undefined ? isOfficial === 'true' : undefined,
         limit: limit ? parseInt(limit) : 20,
-        offset: offset ? parseInt(offset) : 0
+        offset: offset ? parseInt(offset) : 0,
+        userId
       })
 
       return reply.send(polls)

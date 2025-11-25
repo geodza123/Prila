@@ -10,6 +10,7 @@ export class PollsService {
     isOfficial?: boolean
     limit?: number
     offset?: number
+    userId?: string
   }) {
     const {
       category,
@@ -17,7 +18,8 @@ export class PollsService {
       status,
       isOfficial,
       limit = 20,
-      offset = 0
+      offset = 0,
+      userId
     } = filters
 
     const polls = await prisma.poll.findMany({
@@ -51,7 +53,75 @@ export class PollsService {
       skip: offset
     })
 
-    return polls
+    // Helper to format poll for API response
+    const formatPoll = (poll: any, hasVoted: boolean, votedOptionId: string | null, isFavorite: boolean) => ({
+      id: poll.id,
+      title: poll.title,
+      category: poll.category,
+      imageUrl: poll.imageUrl,
+      isOfficial: poll.isOfficial,
+      status: poll.status,
+      endsAt: poll.endsAt,
+      createdAt: poll.createdAt,
+      creatorId: poll.userId,
+      creator: poll.user,
+      options: poll.options.map((opt: any) => ({
+        id: opt.id,
+        pollId: opt.pollId,
+        text: opt.text,
+        imageUrl: opt.imageUrl,
+        voteCount: opt.votesCount,
+        order: opt.order
+      })),
+      totalVotes: poll._count?.votes || 0,
+      favoritesCount: poll._count?.favorites || 0,
+      hasVoted,
+      votedOptionId,
+      isFavorite
+    })
+
+    // If user is authenticated, get their votes and favorites for these polls
+    if (userId && polls.length > 0) {
+      const pollIds = polls.map(p => p.id)
+
+      // Get user's votes for these polls
+      const userVotes = await prisma.vote.findMany({
+        where: {
+          userId,
+          pollId: { in: pollIds }
+        },
+        select: {
+          pollId: true,
+          optionId: true
+        }
+      })
+
+      // Get user's favorites for these polls
+      const userFavorites = await prisma.favorite.findMany({
+        where: {
+          userId,
+          pollId: { in: pollIds }
+        },
+        select: {
+          pollId: true
+        }
+      })
+
+      // Create lookup maps
+      const votesMap = new Map(userVotes.map(v => [v.pollId, v.optionId]))
+      const favoritesSet = new Set(userFavorites.map(f => f.pollId))
+
+      // Add hasVoted and isFavorite to each poll
+      return polls.map(poll => formatPoll(
+        poll,
+        votesMap.has(poll.id),
+        votesMap.get(poll.id) || null,
+        favoritesSet.has(poll.id)
+      ))
+    }
+
+    // Return polls without user-specific data
+    return polls.map(poll => formatPoll(poll, false, null, false))
   }
 
   // Get single poll by ID

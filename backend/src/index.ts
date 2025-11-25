@@ -1,5 +1,6 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
+import multipart from '@fastify/multipart'
 import { prisma } from './lib/prisma'
 
 // Import routes
@@ -27,6 +28,13 @@ const app = Fastify({
 app.register(cors, {
   origin: process.env.CORS_ORIGIN || '*',
   credentials: true
+})
+
+// Register multipart for file uploads
+app.register(multipart, {
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB max
+  }
 })
 
 // Health check endpoint

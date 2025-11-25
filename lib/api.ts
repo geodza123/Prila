@@ -202,6 +202,28 @@ class ApiClient {
       },
     })
   }
+
+  // Upload image via backend proxy (multipart)
+  async uploadImageViaProxy(uri: string, filename: string): Promise<{ publicUrl: string; key: string }> {
+    const formData = new FormData()
+
+    // Create file object from URI
+    const fileObj = {
+      uri,
+      name: filename,
+      type: 'image/jpeg',
+    } as any
+
+    formData.append('file', fileObj)
+
+    const response = await this.client.post<{ publicUrl: string; key: string; success: boolean }>('/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+
+    return response.data
+  }
 }
 
 export const api = new ApiClient()

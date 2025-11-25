@@ -1,0 +1,121 @@
+import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+
+export type AnswerType = 'options' | 'yesno' | 'scale';
+
+export interface CreatePollData {
+  category: string | null;
+  imageUri: string | null;
+  imageUrl: string | null; // URL after upload to S3
+  question: string;
+  answerType: AnswerType;
+  options: string[];
+  scaleFrom: number;
+  scaleTo: number;
+}
+
+interface CreatePollContextType {
+  pollData: CreatePollData;
+  setCategory: (category: string) => void;
+  setImageUri: (uri: string) => void;
+  setImageUrl: (url: string) => void;
+  setQuestion: (question: string) => void;
+  setAnswerType: (type: AnswerType) => void;
+  setOptions: (options: string[]) => void;
+  setScale: (from: number, to: number) => void;
+  resetPollData: () => void;
+  isComplete: () => boolean;
+}
+
+const initialPollData: CreatePollData = {
+  category: null,
+  imageUri: null,
+  imageUrl: null,
+  question: '',
+  answerType: 'options',
+  options: ['', ''],
+  scaleFrom: 1,
+  scaleTo: 10,
+};
+
+const CreatePollContext = createContext<CreatePollContextType | null>(null);
+
+export function CreatePollProvider({ children }: { children: ReactNode }) {
+  const [pollData, setPollData] = useState<CreatePollData>(initialPollData);
+
+  const setCategory = useCallback((category: string) => {
+    setPollData(prev => ({ ...prev, category }));
+  }, []);
+
+  const setImageUri = useCallback((uri: string) => {
+    setPollData(prev => ({ ...prev, imageUri: uri }));
+  }, []);
+
+  const setImageUrl = useCallback((url: string) => {
+    setPollData(prev => ({ ...prev, imageUrl: url }));
+  }, []);
+
+  const setQuestion = useCallback((question: string) => {
+    setPollData(prev => ({ ...prev, question }));
+  }, []);
+
+  const setAnswerType = useCallback((answerType: AnswerType) => {
+    setPollData(prev => ({ ...prev, answerType }));
+  }, []);
+
+  const setOptions = useCallback((options: string[]) => {
+    setPollData(prev => ({ ...prev, options }));
+  }, []);
+
+  const setScale = useCallback((scaleFrom: number, scaleTo: number) => {
+    setPollData(prev => ({ ...prev, scaleFrom, scaleTo }));
+  }, []);
+
+  const resetPollData = useCallback(() => {
+    setPollData(initialPollData);
+  }, []);
+
+  const isComplete = useCallback(() => {
+    const { category, question, answerType, options, scaleFrom, scaleTo } = pollData;
+
+    if (!category || !question.trim()) return false;
+
+    if (answerType === 'options') {
+      const filledOptions = options.filter(opt => opt.trim().length > 0);
+      return filledOptions.length >= 2;
+    }
+
+    if (answerType === 'scale') {
+      return scaleFrom < scaleTo;
+    }
+
+    // yesno is always valid if question exists
+    return true;
+  }, [pollData]);
+
+  return (
+    <CreatePollContext.Provider
+      value={{
+        pollData,
+        setCategory,
+        setImageUri,
+        setImageUrl,
+        setQuestion,
+        setAnswerType,
+        setOptions,
+        setScale,
+        resetPollData,
+        isComplete,
+      }}
+    >
+      {children}
+    </CreatePollContext.Provider>
+  );
+}
+
+export function useCreatePoll() {
+  const context = useContext(CreatePollContext);
+  if (!context) {
+    throw new Error('useCreatePoll must be used within a CreatePollProvider');
+  }
+  return context;
+}

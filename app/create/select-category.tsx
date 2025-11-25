@@ -7,18 +7,19 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import CategoryCard from '@/components/CategoryCard';
 import { CATEGORIES } from '@/types/category';
 import { BrandColors } from '@/constants/theme';
+import { useCreatePoll } from '@/contexts/CreatePollContext';
 
 export default function SelectCategoryScreen() {
   const router = useRouter();
+  const { setCategory, resetPollData } = useCreatePoll();
 
   const handleClose = () => {
+    resetPollData();
     router.back();
   };
 
   const handleCategorySelect = (categoryId: string) => {
-    // TODO: Save selected category
-    console.log('Selected category:', categoryId);
-    // Navigate to photo upload screen
+    setCategory(categoryId);
     router.push('/create/upload-photo');
   };
 

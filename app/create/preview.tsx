@@ -5,46 +5,108 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import PollPreview from '@/components/PollPreview';
 import SuccessModal from '@/components/SuccessModal';
 import { BrandColors } from '@/constants/theme';
+import { useCreatePoll } from '@/contexts/CreatePollContext';
+import { api } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
+import { pollKeys } from '@/hooks/usePolls';
 
 export default function PreviewScreen() {
   const router = useRouter();
-  const [isPublishing, setIsPublishing] = useState(false);
+  const queryClient = useQueryClient();
+  const { pollData, resetPollData } = useCreatePoll();
+  const { refreshUser } = useAuth();
   const [showSuccess, setShowSuccess] = useState(false);
+
+  // Create poll mutation
+  const createPollMutation = useMutation({
+    mutationFn: async () => {
+      // Prepare options based on answer type
+      let optionsToSend: { text: string; imageUrl?: string }[] = [];
+
+      if (pollData.answerType === 'yesno') {
+        optionsToSend = [
+          { text: 'Да' },
+          { text: 'Нет' },
+        ];
+      } else if (pollData.answerType === 'scale') {
+        // Create scale options
+        for (let i = pollData.scaleFrom; i <= pollData.scaleTo; i++) {
+          optionsToSend.push({ text: i.toString() });
+        }
+      } else {
+        // Regular options - filter out empty ones
+        optionsToSend = pollData.options
+          .filter(opt => opt.trim().length > 0)
+          .map(text => ({ text }));
+      }
+
+      return api.createPoll({
+        title: pollData.question,
+        category: pollData.category || 'other',
+        imageUrl: pollData.imageUrl || undefined,
+        options: optionsToSend,
+      });
+    },
+    onSuccess: () => {
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: pollKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: ['polls', 'my'] });
+
+      // Refresh user to update XP
+      refreshUser();
+
+      // Show success modal
+      setShowSuccess(true);
+
+      // Auto-close modal after 2.5 seconds and navigate to feed
+      setTimeout(() => {
+        setShowSuccess(false);
+        resetPollData();
+        router.replace('/(tabs)');
+      }, 2500);
+    },
+    onError: (error: Error) => {
+      Alert.alert(
+        'Ошибка',
+        error.message || 'Не удалось создать опрос. Попробуйте снова.'
+      );
+    },
+  });
 
   const handleBack = () => {
     router.back();
   };
 
-  const handlePublish = async () => {
-    setIsPublishing(true);
-
-    // TODO: Send API request to create poll
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    setIsPublishing(false);
-    setShowSuccess(true);
-
-    // Auto-close modal after 2.5 seconds and navigate to feed
-    setTimeout(() => {
-      setShowSuccess(false);
-      // Navigate to feed (tabs)
-      router.replace('/(tabs)');
-    }, 2500);
+  const handlePublish = () => {
+    createPollMutation.mutate();
   };
 
-  // TODO: Get actual data from previous screens
-  const mockQuestion = 'Какой цвет дисков лучше?';
-  const mockImage = 'https://images.unsplash.com/photo-1494905998402-395d579af36f?w=800';
-  const mockOptions = ['Черные', 'Серебристые', 'Золотые', 'Хромированные'];
+  // Get preview options based on answer type
+  const getPreviewOptions = (): string[] => {
+    if (pollData.answerType === 'yesno') {
+      return ['Да', 'Нет'];
+    }
+    if (pollData.answerType === 'scale') {
+      const options: string[] = [];
+      for (let i = pollData.scaleFrom; i <= pollData.scaleTo; i++) {
+        options.push(i.toString());
+      }
+      return options;
+    }
+    return pollData.options.filter(opt => opt.trim().length > 0);
+  };
+
+  const isPublishing = createPollMutation.isPending;
 
   return (
     <View style={styles.container}>
@@ -53,9 +115,9 @@ export default function PreviewScreen() {
       {/* Poll Preview - Full Screen */}
       <View style={styles.previewContainer}>
         <PollPreview
-          question={mockQuestion}
-          backgroundImage={mockImage}
-          options={mockOptions}
+          question={pollData.question || 'Ваш вопрос'}
+          backgroundImage={pollData.imageUrl || pollData.imageUri || undefined}
+          options={getPreviewOptions()}
         />
       </View>
 

@@ -1,12 +1,14 @@
 import { FastifyInstance } from 'fastify'
 import { PollsController } from '../controllers/polls.controller'
-import { authMiddleware } from '../middleware/auth'
+import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth'
 
 const pollsController = new PollsController()
 
 export default async function pollsRoutes(app: FastifyInstance) {
-  // GET /polls - Get all polls (with filters)
-  app.get('/', pollsController.getPolls.bind(pollsController))
+  // GET /polls - Get all polls (with filters) - uses optional auth to show user's votes/favorites
+  app.get('/', {
+    preHandler: optionalAuthMiddleware
+  }, pollsController.getPolls.bind(pollsController))
 
   // GET /polls/my - Get user's created polls (requires auth)
   app.get('/my', {
