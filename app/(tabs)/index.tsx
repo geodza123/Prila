@@ -1,220 +1,113 @@
-import React, { useState, useRef } from 'react';
-import { View, StyleSheet, FlatList, Dimensions } from 'react-native';
+import React, { useState, useRef, useCallback } from 'react';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  Dimensions,
+  ActivityIndicator,
+  Text,
+  RefreshControl,
+  TouchableOpacity,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 import PollCard from '@/components/PollCard';
 import FeedHeader from '@/components/FeedHeader';
 import FilterModal, { FilterOptions } from '@/components/FilterModal';
-import { Poll } from '@/types/poll';
 import { BrandColors } from '@/constants/theme';
+import { usePolls, useVote, useAddFavorite, useRemoveFavorite } from '@/hooks/usePolls';
+import { Poll, PollFilters } from '@/lib/apiTypes';
+import { useAuth } from '@/contexts/AuthContext';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// Mock data for development
-const MOCK_POLLS: Poll[] = [
-  {
-    id: '1',
-    type: 'poll',
-    question: 'Какой цвет дисков лучше?',
-    backgroundImage: 'https://images.unsplash.com/photo-1494905998402-395d579af36f?w=800',
-    options: [
-      { id: '1a', text: 'Черные', votes: 45 },
-      { id: '1b', text: 'Серебристые', votes: 30 },
-      { id: '1c', text: 'Золотые', votes: 15 },
-      { id: '1d', text: 'Хромированные', votes: 10 },
-    ],
-    totalVotes: 100,
-    hasVoted: false,
-    isLiked: false,
-    likesCount: 234,
-    createdAt: new Date().toISOString(),
-    author: {
-      id: 'u1',
-      username: 'carLover',
-    },
-  },
-  {
-    id: '2',
-    type: 'poll',
-    question: 'Какой стиль интерьера вам нравится больше?',
-    backgroundImage: 'https://images.unsplash.com/photo-1600210492493-0946911123ea?w=800',
-    options: [
-      { id: '2a', text: 'Минимализм', votes: 60 },
-      { id: '2b', text: 'Классика', votes: 40 },
-      { id: '2c', text: 'Лофт', votes: 50 },
-    ],
-    totalVotes: 150,
-    hasVoted: false,
-    isLiked: false,
-    likesCount: 567,
-    createdAt: new Date().toISOString(),
-    author: {
-      id: 'u2',
-      username: 'designPro',
-    },
-  },
-  {
-    id: '3',
-    type: 'poll',
-    question: 'Куда бы вы хотели поехать в отпуск?',
-    backgroundImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800',
-    options: [
-      { id: '3a', text: 'На море', votes: 80 },
-      { id: '3b', text: 'В горы', votes: 40 },
-      { id: '3c', text: 'В город', votes: 20 },
-    ],
-    totalVotes: 140,
-    hasVoted: false,
-    isLiked: false,
-    likesCount: 892,
-    createdAt: new Date().toISOString(),
-    author: {
-      id: 'u3',
-      username: 'traveler',
-    },
-  },
-];
-
-const MOCK_QUIZZES: Poll[] = [
-  {
-    id: 'q1',
-    type: 'quiz',
-    question: 'В каком году была основана компания Apple?',
-    backgroundImage: 'https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800',
-    options: [
-      { id: 'q1a', text: '1976', votes: 120, isCorrect: true },
-      { id: 'q1b', text: '1980', votes: 45 },
-      { id: 'q1c', text: '1984', votes: 30 },
-      { id: 'q1d', text: '1990', votes: 15 },
-    ],
-    totalVotes: 210,
-    hasVoted: false,
-    isLiked: false,
-    likesCount: 456,
-    isOfficial: true,
-    xpReward: 10,
-    createdAt: new Date().toISOString(),
-    author: {
-      id: 'official',
-      username: 'PhotoVote',
-    },
-  },
-  {
-    id: 'q2',
-    type: 'quiz',
-    question: 'Какая планета самая большая в Солнечной системе?',
-    backgroundImage: 'https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?w=800',
-    options: [
-      { id: 'q2a', text: 'Сатурн', votes: 50 },
-      { id: 'q2b', text: 'Юпитер', votes: 180, isCorrect: true },
-      { id: 'q2c', text: 'Нептун', votes: 20 },
-    ],
-    totalVotes: 250,
-    hasVoted: false,
-    isLiked: false,
-    likesCount: 678,
-    isOfficial: true,
-    xpReward: 10,
-    createdAt: new Date().toISOString(),
-    author: {
-      id: 'official',
-      username: 'PhotoVote',
-    },
-  },
-  {
-    id: 'q3',
-    type: 'quiz',
-    question: 'Кто написал роман "Война и мир"?',
-    backgroundImage: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800',
-    options: [
-      { id: 'q3a', text: 'Достоевский', votes: 40 },
-      { id: 'q3b', text: 'Толстой', votes: 200, isCorrect: true },
-      { id: 'q3c', text: 'Чехов', votes: 30 },
-      { id: 'q3d', text: 'Пушкин', votes: 25 },
-    ],
-    totalVotes: 295,
-    hasVoted: false,
-    isLiked: false,
-    likesCount: 543,
-    isOfficial: true,
-    xpReward: 10,
-    createdAt: new Date().toISOString(),
-    author: {
-      id: 'official',
-      username: 'PhotoVote',
-    },
-  },
-];
-
 export default function FeedScreen() {
+  const { refreshUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'poll' | 'quiz'>('poll');
-  const [polls, setPolls] = useState<Poll[]>(MOCK_POLLS);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [filters, setFilters] = useState<PollFilters>({});
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+
+  // Fetch polls with React Query
+  const {
+    data: polls,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isRefetching,
+  } = usePolls(filters);
+
+  // Mutations
+  const voteMutation = useVote();
+  const addFavoriteMutation = useAddFavorite();
+  const removeFavoriteMutation = useRemoveFavorite();
 
   const handleTabChange = (tab: 'poll' | 'quiz') => {
     setActiveTab(tab);
-    // Switch content based on tab
-    const newContent = tab === 'poll' ? MOCK_POLLS : MOCK_QUIZZES;
-    setPolls(newContent);
+    // Update filters based on tab
+    if (tab === 'quiz') {
+      setFilters(prev => ({ ...prev, isOfficial: true }));
+    } else {
+      setFilters(prev => {
+        const { isOfficial, ...rest } = prev;
+        return rest;
+      });
+    }
     setCurrentIndex(0);
-    // Scroll to top
-    flatListRef.current?.scrollToIndex({ index: 0, animated: false });
+    try {
+      flatListRef.current?.scrollToIndex({ index: 0, animated: false });
+    } catch {
+      // Ignore scroll errors
+    }
   };
 
   const handleFilterPress = () => {
     setShowFilterModal(true);
   };
 
-  const handleApplyFilters = (filters: FilterOptions) => {
-    // TODO: Apply filters to polls
-    console.log('Filters applied:', filters);
-    // Here you would filter the polls based on the selected filters
+  const handleApplyFilters = (filterOptions: FilterOptions) => {
+    const newFilters: PollFilters = {};
+
+    if (filterOptions.category && filterOptions.category !== 'all') {
+      newFilters.category = filterOptions.category;
+    }
+    if (filterOptions.sort) {
+      newFilters.sort = filterOptions.sort;
+    }
+    if (filterOptions.officialOnly) {
+      newFilters.isOfficial = true;
+    }
+
+    setFilters(newFilters);
   };
 
-  const handleVote = (pollId: string, optionId: string) => {
-    // TODO: Send API request to vote
-    console.log('Vote:', pollId, optionId);
-
-    // Update local state
-    setPolls((prevPolls) =>
-      prevPolls.map((poll) => {
-        if (poll.id === pollId) {
-          return {
-            ...poll,
-            hasVoted: true,
-            userVotedOptionId: optionId,
-            options: poll.options.map((option) =>
-              option.id === optionId
-                ? { ...option, votes: option.votes + 1 }
-                : option
-            ),
-            totalVotes: poll.totalVotes + 1,
-          };
-        }
-        return poll;
-      })
+  const handleVote = useCallback((pollId: string, optionId: string) => {
+    voteMutation.mutate(
+      { pollId, optionId },
+      {
+        onSuccess: (response) => {
+          // Refresh user data to update XP
+          refreshUser();
+        },
+        onError: (error) => {
+          console.error('Vote error:', error);
+        },
+      }
     );
-  };
+  }, [voteMutation, refreshUser]);
 
-  const handleLike = (pollId: string) => {
-    // TODO: Send API request to like
-    console.log('Like:', pollId);
+  const handleFavorite = useCallback((pollId: string) => {
+    // Find current poll to check if already favorited
+    const poll = polls?.find(p => p.id === pollId);
 
-    // Update local state
-    setPolls((prevPolls) =>
-      prevPolls.map((poll) => {
-        if (poll.id === pollId) {
-          return {
-            ...poll,
-            isLiked: !poll.isLiked,
-            likesCount: poll.isLiked ? poll.likesCount - 1 : poll.likesCount + 1,
-          };
-        }
-        return poll;
-      })
-    );
-  };
+    if (poll?.isFavorite) {
+      removeFavoriteMutation.mutate(pollId);
+    } else {
+      addFavoriteMutation.mutate(pollId);
+    }
+  }, [polls, addFavoriteMutation, removeFavoriteMutation]);
 
   const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
     if (viewableItems.length > 0) {
@@ -225,6 +118,87 @@ export default function FeedScreen() {
   const viewabilityConfig = useRef({
     itemVisiblePercentThreshold: 50,
   }).current;
+
+  const renderPollItem = useCallback(({ item }: { item: Poll }) => (
+    <PollCard
+      poll={item}
+      onVote={handleVote}
+      onFavorite={handleFavorite}
+      isVoting={voteMutation.isPending}
+    />
+  ), [handleVote, handleFavorite, voteMutation.isPending]);
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <FeedHeader
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          onFilterPress={handleFilterPress}
+        />
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={BrandColors.primary} />
+          <Text style={styles.loadingText}>Загрузка опросов...</Text>
+        </View>
+      </View>
+    );
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <FeedHeader
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          onFilterPress={handleFilterPress}
+        />
+        <View style={styles.centerContainer}>
+          <Ionicons name="alert-circle-outline" size={64} color={BrandColors.gray} />
+          <Text style={styles.errorText}>Не удалось загрузить опросы</Text>
+          <Text style={styles.errorSubtext}>
+            {error instanceof Error ? error.message : 'Проверьте подключение к интернету'}
+          </Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+            <Text style={styles.retryButtonText}>Попробовать снова</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  // Empty state
+  if (!polls || polls.length === 0) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <FeedHeader
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          onFilterPress={handleFilterPress}
+        />
+        <View style={styles.centerContainer}>
+          <Ionicons name="images-outline" size={64} color={BrandColors.gray} />
+          <Text style={styles.emptyText}>Опросов пока нет</Text>
+          <Text style={styles.emptySubtext}>
+            Станьте первым, кто создаст опрос!
+          </Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+            <Ionicons name="refresh" size={20} color={BrandColors.white} />
+            <Text style={styles.retryButtonText}>Обновить</Text>
+          </TouchableOpacity>
+        </View>
+        <FilterModal
+          visible={showFilterModal}
+          onClose={() => setShowFilterModal(false)}
+          onApply={handleApplyFilters}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -241,9 +215,7 @@ export default function FeedScreen() {
       <FlatList
         ref={flatListRef}
         data={polls}
-        renderItem={({ item }) => (
-          <PollCard poll={item} onVote={handleVote} onLike={handleLike} />
-        )}
+        renderItem={renderPollItem}
         keyExtractor={(item) => item.id}
         pagingEnabled
         showsVerticalScrollIndicator={false}
@@ -255,6 +227,14 @@ export default function FeedScreen() {
         removeClippedSubviews
         maxToRenderPerBatch={2}
         windowSize={3}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor={BrandColors.primary}
+            colors={[BrandColors.primary]}
+          />
+        }
       />
 
       {/* Filter Modal */}
@@ -271,5 +251,57 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BrandColors.dark,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: BrandColors.grayLight,
+  },
+  errorText: {
+    marginTop: 16,
+    fontSize: 18,
+    fontWeight: '600',
+    color: BrandColors.white,
+    textAlign: 'center',
+  },
+  errorSubtext: {
+    marginTop: 8,
+    fontSize: 14,
+    color: BrandColors.gray,
+    textAlign: 'center',
+  },
+  emptyText: {
+    marginTop: 16,
+    fontSize: 18,
+    fontWeight: '600',
+    color: BrandColors.white,
+    textAlign: 'center',
+  },
+  emptySubtext: {
+    marginTop: 8,
+    fontSize: 14,
+    color: BrandColors.gray,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: BrandColors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  retryButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: BrandColors.white,
   },
 });
