@@ -50,7 +50,7 @@
       "eas": {
         "projectId": "ac8d33b7-d1a5-4f92-965c-bc2e38535917"
       },
-      "apiUrl": "http://192.168.1.146:3000/api"
+      "apiUrl": "http://192.168.1.146:5001/api"
     }
   }
 }

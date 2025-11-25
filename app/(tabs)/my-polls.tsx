@@ -1,58 +1,149 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  Image,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import MyPollCard from '@/components/MyPollCard';
+import { Ionicons } from '@expo/vector-icons';
 import EmptyState from '@/components/EmptyState';
 import { BrandColors } from '@/constants/theme';
+import { useMyPolls, useDeletePoll } from '@/hooks/usePolls';
+import { Poll } from '@/lib/apiTypes';
 
-// Mock data
-const MOCK_POLLS = [
-  {
-    id: '1',
-    question: 'Какой цвет дисков лучше?',
-    image: 'https://images.unsplash.com/photo-1494905998402-395d579af36f?w=400',
-    status: 'active' as const,
-    votes: 152,
-  },
-  {
-    id: '2',
-    question: 'Какой стиль интерьера вам нравится больше?',
-    image: 'https://images.unsplash.com/photo-1600210492493-0946911123ea?w=400',
-    status: 'active' as const,
-    votes: 89,
-  },
-  {
-    id: '3',
-    question: 'Куда бы вы хотели поехать в отпуск?',
-    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400',
-    status: 'completed' as const,
-    votes: 234,
-  },
-];
+interface PollCardProps {
+  poll: Poll;
+  onPress: (id: string) => void;
+  onDelete: (id: string) => void;
+}
+
+function MyPollCardItem({ poll, onPress, onDelete }: PollCardProps) {
+  const handleDelete = () => {
+    Alert.alert(
+      'Удалить опрос',
+      'Вы уверены, что хотите удалить этот опрос?',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Удалить',
+          style: 'destructive',
+          onPress: () => onDelete(poll.id),
+        },
+      ]
+    );
+  };
+
+  const imageUrl = poll.imageUrl || poll.options[0]?.imageUrl;
+
+  return (
+    <TouchableOpacity
+      style={styles.pollCard}
+      onPress={() => onPress(poll.id)}
+      activeOpacity={0.8}
+    >
+      {imageUrl ? (
+        <Image source={{ uri: imageUrl }} style={styles.pollImage} resizeMode="cover" />
+      ) : (
+        <View style={[styles.pollImage, styles.pollImagePlaceholder]}>
+          <Ionicons name="image-outline" size={32} color={BrandColors.gray} />
+        </View>
+      )}
+
+      <View style={styles.pollContent}>
+        <Text style={styles.pollTitle} numberOfLines={2}>
+          {poll.title}
+        </Text>
+
+        <View style={styles.pollMeta}>
+          <View style={styles.pollStats}>
+            <View style={styles.statItem}>
+              <Ionicons name="people-outline" size={14} color={BrandColors.grayLight} />
+              <Text style={styles.statText}>{poll.totalVotes}</Text>
+            </View>
+            <View style={[styles.statusBadge, poll.status === 'active' ? styles.statusActive : styles.statusEnded]}>
+              <Text style={styles.statusText}>
+                {poll.status === 'active' ? 'Активен' : 'Завершён'}
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity onPress={handleDelete} style={styles.deleteButton}>
+            <Ionicons name="trash-outline" size={18} color="#FF3B30" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 export default function MyPollsScreen() {
   const router = useRouter();
-  const [polls, setPolls] = useState(MOCK_POLLS);
-  const [showFilterModal, setShowFilterModal] = useState(false);
+  const { data: polls, isLoading, isError, error, refetch, isRefetching } = useMyPolls();
+  const deleteMutation = useDeletePoll();
 
   const handlePollPress = (id: string) => {
-    router.push(`/poll-results/${id}`);
+    router.push(`/poll/${id}` as any);
   };
 
   const handleCreatePress = () => {
-    router.push('/create/select-category');
+    router.push('/create' as any);
   };
 
-  const handleFilterPress = () => {
-    setShowFilterModal(true);
-    // TODO: Show filter/sort modal
-    console.log('Filter pressed');
+  const handleDeletePoll = (id: string) => {
+    deleteMutation.mutate(id, {
+      onError: (error) => {
+        Alert.alert('Ошибка', error.message || 'Не удалось удалить опрос');
+      },
+    });
   };
 
-  const isEmpty = polls.length === 0;
+  // Loading state
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <StatusBar style="light" />
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Мои опросы</Text>
+        </View>
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={BrandColors.primary} />
+          <Text style={styles.loadingText}>Загрузка...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <StatusBar style="light" />
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Мои опросы</Text>
+        </View>
+        <View style={styles.centerContainer}>
+          <Ionicons name="alert-circle-outline" size={64} color={BrandColors.gray} />
+          <Text style={styles.errorText}>Ошибка загрузки</Text>
+          <Text style={styles.errorSubtext}>
+            {error instanceof Error ? error.message : 'Попробуйте позже'}
+          </Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+            <Text style={styles.retryButtonText}>Попробовать снова</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const isEmpty = !polls || polls.length === 0;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -62,11 +153,11 @@ export default function MyPollsScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Мои опросы</Text>
         <TouchableOpacity
-          style={styles.filterButton}
-          onPress={handleFilterPress}
+          style={styles.createButton}
+          onPress={handleCreatePress}
           activeOpacity={0.7}
         >
-          <IconSymbol size={24} name="slider.horizontal.3" color={BrandColors.white} />
+          <Ionicons name="add" size={24} color={BrandColors.white} />
         </TouchableOpacity>
       </View>
 
@@ -77,18 +168,23 @@ export default function MyPollsScreen() {
         <FlatList
           data={polls}
           renderItem={({ item }) => (
-            <MyPollCard
-              id={item.id}
-              question={item.question}
-              image={item.image}
-              status={item.status}
-              votes={item.votes}
+            <MyPollCardItem
+              poll={item}
               onPress={handlePollPress}
+              onDelete={handleDeletePoll}
             />
           )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetch}
+              tintColor={BrandColors.primary}
+              colors={[BrandColors.primary]}
+            />
+          }
         />
       )}
     </SafeAreaView>
@@ -114,13 +210,116 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: BrandColors.white,
   },
-  filterButton: {
+  createButton: {
     width: 40,
     height: 40,
+    borderRadius: 20,
+    backgroundColor: BrandColors.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
   listContent: {
-    padding: 20,
+    padding: 16,
+    gap: 12,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: BrandColors.grayLight,
+  },
+  errorText: {
+    marginTop: 16,
+    fontSize: 18,
+    fontWeight: '600',
+    color: BrandColors.white,
+    textAlign: 'center',
+  },
+  errorSubtext: {
+    marginTop: 8,
+    fontSize: 14,
+    color: BrandColors.gray,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 24,
+    backgroundColor: BrandColors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  retryButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: BrandColors.white,
+  },
+  pollCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  pollImage: {
+    width: '100%',
+    height: 140,
+  },
+  pollImagePlaceholder: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pollContent: {
+    padding: 14,
+  },
+  pollTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: BrandColors.white,
+    marginBottom: 10,
+    lineHeight: 22,
+  },
+  pollMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  pollStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  statText: {
+    fontSize: 13,
+    color: BrandColors.grayLight,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  statusActive: {
+    backgroundColor: 'rgba(52, 199, 89, 0.2)',
+  },
+  statusEnded: {
+    backgroundColor: 'rgba(255, 59, 48, 0.2)',
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: BrandColors.white,
+  },
+  deleteButton: {
+    padding: 8,
   },
 });

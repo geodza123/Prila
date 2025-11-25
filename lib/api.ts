@@ -124,6 +124,15 @@ class ApiClient {
     return response.data
   }
 
+  async getMyPolls(): Promise<Poll[]> {
+    const response = await this.client.get<Poll[]>('/polls/my')
+    return response.data
+  }
+
+  async deletePoll(id: string): Promise<void> {
+    await this.client.delete(`/polls/${id}`)
+  }
+
   // Vote endpoints
   async vote(data: VoteRequest): Promise<VoteResponse> {
     const response = await this.client.post<VoteResponse>('/votes', data)

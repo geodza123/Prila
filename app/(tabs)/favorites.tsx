@@ -1,35 +1,77 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+  Image,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import MyPollCard from '@/components/MyPollCard';
+import { Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
+import { useFavorites, useRemoveFavorite } from '@/hooks/usePolls';
+import { Poll } from '@/lib/apiTypes';
 
-// Mock data - избранные опросы
-const MOCK_FAVORITES = [
-  {
-    id: '1',
-    question: 'Какой цвет дисков лучше?',
-    image: 'https://images.unsplash.com/photo-1494905998402-395d579af36f?w=400',
-    status: 'active' as const,
-    votes: 152,
-  },
-  {
-    id: '3',
-    question: 'Куда бы вы хотели поехать в отпуск?',
-    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400',
-    status: 'completed' as const,
-    votes: 234,
-  },
-];
+interface FavoriteCardProps {
+  poll: Poll;
+  onPress: (id: string) => void;
+  onRemove: (id: string) => void;
+}
+
+function FavoriteCardItem({ poll, onPress, onRemove }: FavoriteCardProps) {
+  const imageUrl = poll.imageUrl || poll.options[0]?.imageUrl;
+
+  return (
+    <TouchableOpacity
+      style={styles.pollCard}
+      onPress={() => onPress(poll.id)}
+      activeOpacity={0.8}
+    >
+      {imageUrl ? (
+        <Image source={{ uri: imageUrl }} style={styles.pollImage} resizeMode="cover" />
+      ) : (
+        <View style={[styles.pollImage, styles.pollImagePlaceholder]}>
+          <Ionicons name="image-outline" size={32} color={BrandColors.gray} />
+        </View>
+      )}
+
+      <View style={styles.pollContent}>
+        <Text style={styles.pollTitle} numberOfLines={2}>
+          {poll.title}
+        </Text>
+
+        <View style={styles.pollMeta}>
+          <View style={styles.pollStats}>
+            <View style={styles.statItem}>
+              <Ionicons name="people-outline" size={14} color={BrandColors.grayLight} />
+              <Text style={styles.statText}>{poll.totalVotes}</Text>
+            </View>
+            {poll.creator && (
+              <Text style={styles.creatorText}>
+                @{poll.creator.username || 'user'}
+              </Text>
+            )}
+          </View>
+
+          <TouchableOpacity onPress={() => onRemove(poll.id)} style={styles.removeButton}>
+            <Ionicons name="heart" size={20} color="#FF3B30" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 function EmptyFavoritesState() {
   return (
     <View style={styles.emptyContainer}>
       <View style={styles.emptyIconContainer}>
-        <IconSymbol size={64} name="star" color={BrandColors.gray} />
+        <Ionicons name="heart-outline" size={64} color={BrandColors.gray} />
       </View>
 
       <Text style={styles.emptyTitle}>Нет избранных опросов</Text>
@@ -43,13 +85,56 @@ function EmptyFavoritesState() {
 
 export default function FavoritesScreen() {
   const router = useRouter();
-  const [favorites, setFavorites] = useState(MOCK_FAVORITES);
+  const { data: favorites, isLoading, isError, error, refetch, isRefetching } = useFavorites();
+  const removeFavoriteMutation = useRemoveFavorite();
 
   const handlePollPress = (id: string) => {
-    router.push(`/poll-results/${id}`);
+    router.push(`/poll/${id}` as any);
   };
 
-  const isEmpty = favorites.length === 0;
+  const handleRemoveFavorite = (pollId: string) => {
+    removeFavoriteMutation.mutate(pollId);
+  };
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <StatusBar style="light" />
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Избранное</Text>
+        </View>
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={BrandColors.primary} />
+          <Text style={styles.loadingText}>Загрузка...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <StatusBar style="light" />
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Избранное</Text>
+        </View>
+        <View style={styles.centerContainer}>
+          <Ionicons name="alert-circle-outline" size={64} color={BrandColors.gray} />
+          <Text style={styles.errorText}>Ошибка загрузки</Text>
+          <Text style={styles.errorSubtext}>
+            {error instanceof Error ? error.message : 'Попробуйте позже'}
+          </Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
+            <Text style={styles.retryButtonText}>Попробовать снова</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const isEmpty = !favorites || favorites.length === 0;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -58,6 +143,9 @@ export default function FavoritesScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Избранное</Text>
+        {!isEmpty && (
+          <Text style={styles.countBadge}>{favorites.length}</Text>
+        )}
       </View>
 
       {/* Content */}
@@ -67,18 +155,23 @@ export default function FavoritesScreen() {
         <FlatList
           data={favorites}
           renderItem={({ item }) => (
-            <MyPollCard
-              id={item.id}
-              question={item.question}
-              image={item.image}
-              status={item.status}
-              votes={item.votes}
+            <FavoriteCardItem
+              poll={item}
               onPress={handlePollPress}
+              onRemove={handleRemoveFavorite}
             />
           )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetch}
+              tintColor={BrandColors.primary}
+              colors={[BrandColors.primary]}
+            />
+          }
         />
       )}
     </SafeAreaView>
@@ -91,18 +184,67 @@ const styles = StyleSheet.create({
     backgroundColor: BrandColors.dark,
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    gap: 12,
   },
   headerTitle: {
     fontSize: 28,
     fontWeight: '700',
     color: BrandColors.white,
   },
+  countBadge: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: BrandColors.primary,
+    backgroundColor: 'rgba(139, 92, 246, 0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
   listContent: {
-    padding: 20,
+    padding: 16,
+    gap: 12,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: BrandColors.grayLight,
+  },
+  errorText: {
+    marginTop: 16,
+    fontSize: 18,
+    fontWeight: '600',
+    color: BrandColors.white,
+    textAlign: 'center',
+  },
+  errorSubtext: {
+    marginTop: 8,
+    fontSize: 14,
+    color: BrandColors.gray,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 24,
+    backgroundColor: BrandColors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  retryButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: BrandColors.white,
   },
   emptyContainer: {
     flex: 1,
@@ -126,5 +268,57 @@ const styles = StyleSheet.create({
     color: BrandColors.gray,
     textAlign: 'center',
     lineHeight: 22,
+  },
+  pollCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  pollImage: {
+    width: '100%',
+    height: 140,
+  },
+  pollImagePlaceholder: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pollContent: {
+    padding: 14,
+  },
+  pollTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: BrandColors.white,
+    marginBottom: 10,
+    lineHeight: 22,
+  },
+  pollMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  pollStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  statText: {
+    fontSize: 13,
+    color: BrandColors.grayLight,
+  },
+  creatorText: {
+    fontSize: 13,
+    color: BrandColors.primary,
+  },
+  removeButton: {
+    padding: 8,
   },
 });

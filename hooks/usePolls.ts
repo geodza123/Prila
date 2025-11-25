@@ -35,6 +35,33 @@ export function usePoll(id: string) {
 }
 
 /**
+ * Fetch user's created polls
+ */
+export function useMyPolls() {
+  return useQuery({
+    queryKey: ['polls', 'my'],
+    queryFn: () => api.getMyPolls(),
+  })
+}
+
+/**
+ * Delete a poll
+ */
+export function useDeletePoll() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (pollId: string) => api.deletePoll(pollId),
+    onSuccess: () => {
+      // Invalidate my polls list
+      queryClient.invalidateQueries({ queryKey: ['polls', 'my'] })
+      // Invalidate all polls list
+      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
+    },
+  })
+}
+
+/**
  * Vote on a poll option
  */
 export function useVote() {
