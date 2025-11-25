@@ -1,5 +1,5 @@
 import { Tabs, useRouter } from 'expo-router';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import BottomTabBar from '@/components/BottomTabBar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,11 +8,17 @@ import { BrandColors } from '@/constants/theme';
 export default function TabLayout() {
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
+  const hasRedirected = useRef(false);
 
-  // Redirect to welcome screen when logged out
+  // Redirect to welcome when logged out
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!isLoading && !isAuthenticated && !hasRedirected.current) {
+      hasRedirected.current = true;
       router.replace('/');
+    }
+    // Reset flag when authenticated
+    if (isAuthenticated) {
+      hasRedirected.current = false;
     }
   }, [isLoading, isAuthenticated]);
 
@@ -25,7 +31,7 @@ export default function TabLayout() {
     );
   }
 
-  // If not authenticated, show loading while navigating
+  // If not authenticated, show loading while redirecting
   if (!isAuthenticated) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: BrandColors.dark }}>

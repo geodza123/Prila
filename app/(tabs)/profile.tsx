@@ -44,8 +44,8 @@ export default function ProfileScreen() {
           text: 'Выйти',
           style: 'destructive',
           onPress: async () => {
+            // Logout - navigation will be handled by (tabs)/_layout useEffect
             await logout();
-            // Navigation will happen automatically via (tabs)/_layout useEffect
           },
         },
       ]

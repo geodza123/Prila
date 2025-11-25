@@ -7,7 +7,6 @@ import {
   Image,
   Linking,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -16,37 +15,10 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { AntDesign, FontAwesome, Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
 import AgeConfirmationModal from '@/components/AgeConfirmationModal';
-import { useAuth } from '@/contexts/AuthContext';
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuth();
   const [showAgeModal, setShowAgeModal] = useState(false);
-
-  // Redirect to tabs when authenticated
-  React.useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      router.replace('/(tabs)');
-    }
-  }, [isLoading, isAuthenticated]);
-
-  // Show loading while checking auth
-  if (isLoading) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={BrandColors.primary} />
-      </View>
-    );
-  }
-
-  // If authenticated, show loading while navigating
-  if (isAuthenticated) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={BrandColors.primary} />
-      </View>
-    );
-  }
 
   const handleAppleSignIn = () => {
     // Show age confirmation modal first

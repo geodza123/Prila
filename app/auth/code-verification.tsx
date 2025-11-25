@@ -17,19 +17,12 @@ import { BrandColors } from '@/constants/theme'
 
 export default function CodeVerificationScreen() {
   const { phone } = useLocalSearchParams<{ phone: string }>()
-  const { login, isAuthenticated } = useAuth()
+  const { login } = useAuth()
   const [code, setCode] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isResending, setIsResending] = useState(false)
   const inputRef = useRef<TextInput>(null)
   const isVerifying = useRef(false)
-
-  // Navigate to tabs when authenticated
-  useEffect(() => {
-    if (isAuthenticated) {
-      router.replace('/(tabs)')
-    }
-  }, [isAuthenticated])
 
   const handleCodeChange = (text: string) => {
     // Only allow digits and limit to 6 characters
@@ -65,7 +58,7 @@ export default function CodeVerificationScreen() {
     setIsLoading(true)
     try {
       await login(phone, codeToVerify)
-      // Navigation will happen automatically via useEffect above
+      router.replace('/(tabs)')
     } catch (error) {
       Alert.alert('Ошибка', error instanceof Error ? error.message : 'Неверный код')
       setCode('')
