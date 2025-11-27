@@ -12,7 +12,9 @@ datasource db {
 // User model
 model User {
   id        String   @id @default(uuid())
-  phone     String   @unique
+  email     String   @unique
+  password  String
+  phone     String?  // Optional - for future SMS verification
   username  String?
   avatar    String?
   xp        Int      @default(0)

@@ -3,10 +3,20 @@ import { FastifyRequest } from 'fastify'
 // Extend FastifyRequest to include user info
 export interface AuthRequest extends FastifyRequest {
   userId: string
-  phone: string
+  email: string
 }
 
-// API Request/Response types
+// API Request/Response types - Email + Password Auth
+export interface RegisterRequest {
+  email: string
+  password: string
+}
+
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
 export interface CreatePollRequest {
   title: string
   category: string
@@ -23,6 +33,15 @@ export interface VoteRequest {
   optionId: string
 }
 
+export interface UpdateProfileRequest {
+  username?: string
+  avatar?: string
+}
+
+/* ==========================================================================
+   LEGACY SMS AUTH TYPES - COMMENTED OUT FOR FUTURE USE
+   ==========================================================================
+
 export interface AuthPhoneRequest {
   phone: string
 }
@@ -32,7 +51,4 @@ export interface AuthVerifyRequest {
   code: string
 }
 
-export interface UpdateProfileRequest {
-  username?: string
-  avatar?: string
-}
+========================================================================== */

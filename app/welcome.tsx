@@ -17,7 +17,7 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const [showAgeModal, setShowAgeModal] = useState(false);
 
-  const handlePhoneSignIn = () => {
+  const handleSignIn = () => {
     // Show age confirmation modal first
     setShowAgeModal(true);
   };
@@ -25,8 +25,8 @@ export default function WelcomeScreen() {
   const handleAgeConfirmed = () => {
     // Close modal
     setShowAgeModal(false);
-    // Navigate to phone auth
-    router.push('/auth/phone-input');
+    // Navigate to email auth (login screen)
+    router.push('/auth/login');
   };
 
   const handleTermsPress = () => {
@@ -55,15 +55,15 @@ export default function WelcomeScreen() {
 
       {/* Buttons Section */}
       <View style={styles.buttonsContainer}>
-        {/* Phone Sign-In Button */}
+        {/* Sign-In Button */}
         <TouchableOpacity
           style={styles.phoneButton}
-          onPress={handlePhoneSignIn}
+          onPress={handleSignIn}
           activeOpacity={0.8}
         >
           <View style={styles.buttonContent}>
-            <FontAwesome name="phone" size={24} color={BrandColors.white} />
-            <Text style={styles.phoneButtonText}>Войти по номеру телефона</Text>
+            <FontAwesome name="envelope" size={24} color={BrandColors.white} />
+            <Text style={styles.phoneButtonText}>Войти по email</Text>
           </View>
         </TouchableOpacity>
 

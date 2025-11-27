@@ -2,10 +2,10 @@ import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'ax
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
 import {
-  SendCodeRequest,
-  SendCodeResponse,
-  VerifyCodeRequest,
-  VerifyCodeResponse,
+  RegisterRequest,
+  RegisterResponse,
+  LoginRequest,
+  LoginResponse,
   User,
   Poll,
   PollFilters,
@@ -92,7 +92,26 @@ class ApiClient {
     }
   }
 
-  // Auth endpoints
+  // Auth endpoints - Email + Password
+  async register(data: RegisterRequest): Promise<RegisterResponse> {
+    const response = await this.client.post<RegisterResponse>('/auth/register', data)
+    return response.data
+  }
+
+  async login(data: LoginRequest): Promise<LoginResponse> {
+    const response = await this.client.post<LoginResponse>('/auth/login', data)
+    return response.data
+  }
+
+  async getMe(): Promise<User> {
+    const response = await this.client.get<User>('/auth/me')
+    return response.data
+  }
+
+  /* ==========================================================================
+     LEGACY SMS AUTH METHODS - COMMENTED OUT FOR FUTURE USE
+     ==========================================================================
+
   async sendCode(data: SendCodeRequest): Promise<SendCodeResponse> {
     const response = await this.client.post<SendCodeResponse>('/auth/send-code', data)
     return response.data
@@ -103,10 +122,7 @@ class ApiClient {
     return response.data
   }
 
-  async getMe(): Promise<User> {
-    const response = await this.client.get<User>('/auth/me')
-    return response.data
-  }
+  ========================================================================== */
 
   // Poll endpoints
   async getPolls(filters?: PollFilters): Promise<Poll[]> {

@@ -2,7 +2,8 @@
 
 export interface User {
   id: string
-  phone: string
+  email: string
+  phone: string | null
   username: string | null
   avatar: string | null
   xp: number
@@ -71,7 +72,34 @@ export interface LeaderboardEntry {
   rank: number
 }
 
-// API Request Types
+// API Request Types - Email + Password Auth
+
+export interface RegisterRequest {
+  email: string
+  password: string
+}
+
+export interface RegisterResponse {
+  success: boolean
+  message: string
+  token: string
+  user: User
+}
+
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+export interface LoginResponse {
+  success: boolean
+  token: string
+  user: User
+}
+
+/* ==========================================================================
+   LEGACY SMS AUTH TYPES - COMMENTED OUT FOR FUTURE USE
+   ==========================================================================
 
 export interface SendCodeRequest {
   phone: string
@@ -90,6 +118,8 @@ export interface VerifyCodeResponse {
   token: string
   user: User
 }
+
+========================================================================== */
 
 export interface CreatePollRequest {
   title: string

@@ -6,7 +6,8 @@ interface AuthContextType {
   user: User | null
   isAuthenticated: boolean
   isLoading: boolean
-  login: (phone: string, code: string) => Promise<void>
+  login: (email: string, password: string) => Promise<void>
+  register: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
 }
@@ -42,13 +43,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
-  const login = async (phone: string, code: string) => {
+  const login = async (email: string, password: string) => {
     try {
-      const response = await api.verifyCode({ phone, code })
+      const response = await api.login({ email, password })
       await api.setToken(response.token)
       setUser(response.user)
     } catch (error) {
       console.error('Login failed:', error)
+      throw error
+    }
+  }
+
+  const register = async (email: string, password: string) => {
+    try {
+      const response = await api.register({ email, password })
+      await api.setToken(response.token)
+      setUser(response.user)
+    } catch (error) {
+      console.error('Register failed:', error)
       throw error
     }
   }
@@ -77,6 +89,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isAuthenticated: !!user,
     isLoading,
     login,
+    register,
     logout,
     refreshUser,
   }
@@ -91,3 +104,20 @@ export function useAuth() {
   }
   return context
 }
+
+/* ==========================================================================
+   LEGACY SMS AUTH METHODS - COMMENTED OUT FOR FUTURE USE
+   ==========================================================================
+
+const login = async (phone: string, code: string) => {
+  try {
+    const response = await api.verifyCode({ phone, code })
+    await api.setToken(response.token)
+    setUser(response.user)
+  } catch (error) {
+    console.error('Login failed:', error)
+    throw error
+  }
+}
+
+========================================================================== */
