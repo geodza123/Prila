@@ -18,6 +18,37 @@ const MAPPING = {
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
+  // Tab bar icons
+  'flame': 'local-fire-department',
+  'flame.fill': 'local-fire-department',
+  'chart.bar': 'bar-chart',
+  'chart.bar.fill': 'bar-chart',
+  'plus.app.fill': 'add',
+  'bookmark': 'bookmark-border',
+  'bookmark.fill': 'bookmark',
+  'person.crop.circle': 'person-outline',
+  'person.crop.circle.fill': 'person',
+  'circle': 'circle',
+  // Filter & other icons
+  'line.3.horizontal.decrease.circle': 'filter-list',
+  // Navigation icons
+  'chevron.left': 'chevron-left',
+  'xmark': 'close',
+  // Upload/Photo icons
+  'cloud.upload': 'cloud-upload',
+  'camera': 'camera-alt',
+  // Action icons
+  'minus.circle': 'remove-circle-outline',
+  'plus.circle': 'add-circle-outline',
+  'info.circle': 'info-outline',
+  'eye': 'visibility',
+  // Profile menu icons
+  'list.bullet': 'list',
+  'trophy.fill': 'emoji-events',
+  'gearshape.fill': 'settings',
+  'arrow.right.square': 'logout',
+  // Misc icons
+  'photo': 'photo',
 } as IconMapping;
 
 /**

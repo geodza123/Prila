@@ -85,7 +85,7 @@ export default function RegisterScreen() {
       >
         <View style={styles.content}>
           <View style={styles.header}>
-            <Text style={styles.title}>PhotoWite</Text>
+            <Text style={styles.title}>PhotoVote</Text>
             <Text style={styles.subtitle}>Создайте аккаунт</Text>
           </View>
 

@@ -182,7 +182,7 @@ export default function PollDetailScreen() {
                 )}
               </View>
               <Text style={styles.creatorName}>
-                {poll.creator.username || 'Пользователь'}
+                {poll.creator.username || poll.creator.email?.split('@')[0] || 'Автор'}
               </Text>
             </View>
           )}

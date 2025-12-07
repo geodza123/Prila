@@ -61,7 +61,7 @@ export default function LoginScreen() {
     >
       <View style={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.title}>PhotoWite</Text>
+          <Text style={styles.title}>PhotoVote</Text>
           <Text style={styles.subtitle}>Войдите в аккаунт</Text>
         </View>
 

@@ -29,6 +29,7 @@ export interface Poll {
   creator?: {
     id: string
     username: string | null
+    email?: string
     avatar: string | null
   }
   options: PollOption[]
@@ -66,6 +67,7 @@ export interface Profile extends User {
 export interface LeaderboardEntry {
   id: string
   username: string | null
+  email?: string
   avatar: string | null
   xp: number
   level: number

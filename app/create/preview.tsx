@@ -148,8 +148,8 @@ export default function PreviewScreen() {
       </SafeAreaView>
 
       {/* Publish Button Overlay */}
-      <SafeAreaView style={styles.footerOverlay} edges={['bottom']}>
-        <View style={styles.footer}>
+      <SafeAreaView style={styles.footerOverlay} edges={['bottom']} pointerEvents="box-none">
+        <View style={styles.footer} pointerEvents="box-none">
           <TouchableOpacity
             style={[styles.publishButton, isPublishing && styles.publishButtonDisabled]}
             onPress={handlePublish}

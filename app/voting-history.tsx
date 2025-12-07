@@ -1,82 +1,64 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
-
-// Mock data
-const MOCK_VOTING_HISTORY = [
-  {
-    id: '1',
-    question: 'Какой цвет дисков лучше?',
-    image: 'https://images.unsplash.com/photo-1494905998402-395d579af36f?w=400',
-    userChoice: 'Черные',
-    winnerOption: 'Черные',
-    winnerPercentage: 78,
-  },
-  {
-    id: '2',
-    question: 'Какой стиль интерьера вам нравится больше?',
-    image: 'https://images.unsplash.com/photo-1600210492493-0946911123ea?w=400',
-    userChoice: 'Минимализм',
-    winnerOption: 'Лофт',
-    winnerPercentage: 52,
-  },
-  {
-    id: '3',
-    question: 'Куда бы вы хотели поехать в отпуск?',
-    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400',
-    userChoice: 'Море',
-    winnerOption: 'Море',
-    winnerPercentage: 65,
-  },
-];
+import { api } from '@/lib/api';
+import { Vote } from '@/lib/apiTypes';
 
 interface VotingHistoryCardProps {
-  id: string;
-  question: string;
-  image: string;
-  userChoice: string;
-  winnerOption: string;
-  winnerPercentage: number;
+  vote: Vote;
   onPress: (id: string) => void;
 }
 
-function VotingHistoryCard({
-  id,
-  question,
-  image,
-  userChoice,
-  winnerOption,
-  winnerPercentage,
-  onPress,
-}: VotingHistoryCardProps) {
+function VotingHistoryCard({ vote, onPress }: VotingHistoryCardProps) {
+  const { poll, option } = vote;
+
+  // Calculate winner with null safety
+  const totalVotes = poll.totalVotes || 1;
+  const options = poll.options || [];
+  const winnerOption = options.length > 0
+    ? options.reduce((a, b) => (a.voteCount || 0) > (b.voteCount || 0) ? a : b)
+    : null;
+  const winnerPercentage = winnerOption
+    ? Math.round(((winnerOption.voteCount || 0) / totalVotes) * 100)
+    : 0;
+
   return (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => onPress(id)}
+      onPress={() => onPress(poll.id)}
       activeOpacity={0.7}
     >
       {/* Thumbnail */}
-      <Image source={{ uri: image }} style={styles.thumbnail} />
+      {poll.imageUrl ? (
+        <Image source={{ uri: poll.imageUrl }} style={styles.thumbnail} />
+      ) : (
+        <View style={[styles.thumbnail, styles.thumbnailPlaceholder]}>
+          <IconSymbol size={24} name="photo" color={BrandColors.gray} />
+        </View>
+      )}
 
       {/* Content */}
       <View style={styles.cardContent}>
         <Text style={styles.question} numberOfLines={2}>
-          {question}
+          {poll.title}
         </Text>
         <View style={styles.choiceContainer}>
           <Text style={styles.choiceLabel}>Ваш выбор:</Text>
-          <Text style={styles.choiceValue}>{userChoice}</Text>
+          <Text style={styles.choiceValue}>{option.text}</Text>
         </View>
-        <View style={styles.resultContainer}>
-          <Text style={styles.resultLabel}>Итоговый результат:</Text>
-          <Text style={styles.resultValue}>
-            {winnerPercentage}% за "{winnerOption}"
-          </Text>
-        </View>
+        {winnerOption && (
+          <View style={styles.resultContainer}>
+            <Text style={styles.resultLabel}>Лидирует:</Text>
+            <Text style={styles.resultValue}>
+              {winnerPercentage}% за "{winnerOption.text}"
+            </Text>
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -108,21 +90,26 @@ function EmptyHistoryState({ onGoToFeed }: { onGoToFeed: () => void }) {
 
 export default function VotingHistoryScreen() {
   const router = useRouter();
-  const [votingHistory, setVotingHistory] = useState(MOCK_VOTING_HISTORY);
+
+  // Fetch voting history from API
+  const { data: votingHistory, isLoading, isError } = useQuery({
+    queryKey: ['votingHistory'],
+    queryFn: () => api.getVotingHistory(),
+  });
 
   const handleBack = () => {
     router.back();
   };
 
   const handleCardPress = (id: string) => {
-    router.push(`/poll-results/${id}`);
+    router.push(`/poll/${id}`);
   };
 
   const handleGoToFeed = () => {
     router.push('/(tabs)');
   };
 
-  const isEmpty = votingHistory.length === 0;
+  const isEmpty = !votingHistory || votingHistory.length === 0;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -142,21 +129,17 @@ export default function VotingHistoryScreen() {
       </View>
 
       {/* Content */}
-      {isEmpty ? (
+      {isLoading ? (
+        <View style={styles.emptyContainer}>
+          <ActivityIndicator size="large" color={BrandColors.primary} />
+        </View>
+      ) : isEmpty ? (
         <EmptyHistoryState onGoToFeed={handleGoToFeed} />
       ) : (
         <FlatList
           data={votingHistory}
           renderItem={({ item }) => (
-            <VotingHistoryCard
-              id={item.id}
-              question={item.question}
-              image={item.image}
-              userChoice={item.userChoice}
-              winnerOption={item.winnerOption}
-              winnerPercentage={item.winnerPercentage}
-              onPress={handleCardPress}
-            />
+            <VotingHistoryCard vote={item} onPress={handleCardPress} />
           )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
@@ -213,6 +196,10 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  thumbnailPlaceholder: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   cardContent: {
     flex: 1,

@@ -1,165 +1,59 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
+import { api } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
+import { LeaderboardEntry } from '@/lib/apiTypes';
 
-type Period = 'week' | 'month' | 'all_time';
-
-interface LeaderboardUser {
-  id: string;
-  username: string;
-  avatar: string;
-  xp: number;
-  position: number;
+interface LeaderboardCardProps {
+  user: LeaderboardEntry;
   isCurrentUser?: boolean;
 }
 
-// Mock data
-const MOCK_LEADERBOARD: Record<Period, LeaderboardUser[]> = {
-  week: [
-    {
-      id: '1',
-      username: 'TopUser123',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      xp: 15200,
-      position: 1,
-    },
-    {
-      id: '2',
-      username: 'ProVoter',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200',
-      xp: 14100,
-      position: 2,
-    },
-    {
-      id: '3',
-      username: 'QuizMaster',
-      avatar: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=200',
-      xp: 13500,
-      position: 3,
-    },
-    {
-      id: '4',
-      username: 'VotingKing',
-      avatar: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=200',
-      xp: 12800,
-      position: 4,
-    },
-    {
-      id: '5',
-      username: 'PollCreator',
-      avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200',
-      xp: 11900,
-      position: 5,
-    },
-    {
-      id: 'current',
-      username: 'User12345',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      xp: 8450,
-      position: 42,
-      isCurrentUser: true,
-    },
-  ],
-  month: [
-    {
-      id: '1',
-      username: 'MonthlyChamp',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      xp: 45200,
-      position: 1,
-    },
-    {
-      id: '2',
-      username: 'TopMonthUser',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200',
-      xp: 42100,
-      position: 2,
-    },
-    {
-      id: '3',
-      username: 'MonthMaster',
-      avatar: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=200',
-      xp: 39500,
-      position: 3,
-    },
-    {
-      id: 'current',
-      username: 'User12345',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      xp: 18450,
-      position: 28,
-      isCurrentUser: true,
-    },
-  ],
-  all_time: [
-    {
-      id: '1',
-      username: 'LegendaryUser',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      xp: 150200,
-      position: 1,
-    },
-    {
-      id: '2',
-      username: 'AllTimeHero',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200',
-      xp: 142100,
-      position: 2,
-    },
-    {
-      id: '3',
-      username: 'EternalChamp',
-      avatar: 'https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=200',
-      xp: 135500,
-      position: 3,
-    },
-    {
-      id: 'current',
-      username: 'User12345',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
-      xp: 28450,
-      position: 156,
-      isCurrentUser: true,
-    },
-  ],
-};
-
-interface LeaderboardCardProps {
-  user: LeaderboardUser;
-}
-
-function LeaderboardCard({ user }: LeaderboardCardProps) {
-  const isTopThree = user.position <= 3;
+function LeaderboardCard({ user, isCurrentUser }: LeaderboardCardProps) {
+  const isTopThree = user.rank <= 3;
   const medalColor =
-    user.position === 1
+    user.rank === 1
       ? '#FFD700'
-      : user.position === 2
+      : user.rank === 2
         ? '#C0C0C0'
-        : user.position === 3
+        : user.rank === 3
           ? '#CD7F32'
           : undefined;
+
+  // Get display name from username or email
+  const displayName = user.username || (user.email ? user.email.split('@')[0] : 'Пользователь');
 
   return (
     <View
       style={[
         styles.card,
         isTopThree && styles.topThreeCard,
-        user.isCurrentUser && styles.currentUserCard,
+        isCurrentUser && styles.currentUserCard,
       ]}
     >
       <View style={styles.cardLeft}>
         <View style={[styles.positionContainer, isTopThree && { backgroundColor: medalColor }]}>
           <Text style={[styles.position, isTopThree && styles.topThreePosition]}>
-            {user.position}
+            {user.rank}
           </Text>
         </View>
-        <Image source={{ uri: user.avatar }} style={styles.avatar} />
+        {user.avatar ? (
+          <Image source={{ uri: user.avatar }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarPlaceholder]}>
+            <Text style={styles.avatarText}>
+              {displayName.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+        )}
         <Text style={styles.username} numberOfLines={1}>
-          {user.username}
+          {displayName}
         </Text>
       </View>
       <Text style={styles.xp}>{user.xp.toLocaleString()} XP</Text>
@@ -169,15 +63,25 @@ function LeaderboardCard({ user }: LeaderboardCardProps) {
 
 export default function LeaderboardsScreen() {
   const router = useRouter();
-  const [selectedPeriod, setSelectedPeriod] = useState<Period>('week');
+  const { user } = useAuth();
+
+  // Fetch leaderboard from API
+  const { data: leaderboard, isLoading } = useQuery({
+    queryKey: ['leaderboard'],
+    queryFn: () => api.getLeaderboard(),
+  });
+
+  // Fetch current user rank
+  const { data: rankData } = useQuery({
+    queryKey: ['userRank'],
+    queryFn: () => api.getRank(),
+  });
 
   const handleBack = () => {
     router.back();
   };
 
-  const currentLeaderboard = MOCK_LEADERBOARD[selectedPeriod];
-  const currentUser = currentLeaderboard.find((u) => u.isCurrentUser);
-  const topUsers = currentLeaderboard.filter((u) => !u.isCurrentUser);
+  const isEmpty = !leaderboard || leaderboard.length === 0;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -196,50 +100,47 @@ export default function LeaderboardsScreen() {
         <View style={styles.headerRight} />
       </View>
 
-      {/* Period Tabs */}
-      <View style={styles.tabsContainer}>
-        <TouchableOpacity
-          style={[styles.tab, selectedPeriod === 'week' && styles.activeTab]}
-          onPress={() => setSelectedPeriod('week')}
-          activeOpacity={0.7}
-        >
-          <Text style={[styles.tabText, selectedPeriod === 'week' && styles.activeTabText]}>
-            Неделя
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, selectedPeriod === 'month' && styles.activeTab]}
-          onPress={() => setSelectedPeriod('month')}
-          activeOpacity={0.7}
-        >
-          <Text style={[styles.tabText, selectedPeriod === 'month' && styles.activeTabText]}>
-            Месяц
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, selectedPeriod === 'all_time' && styles.activeTab]}
-          onPress={() => setSelectedPeriod('all_time')}
-          activeOpacity={0.7}
-        >
-          <Text style={[styles.tabText, selectedPeriod === 'all_time' && styles.activeTabText]}>
-            Все время
-          </Text>
-        </TouchableOpacity>
-      </View>
+      {/* Content */}
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={BrandColors.primary} />
+        </View>
+      ) : isEmpty ? (
+        <View style={styles.emptyContainer}>
+          <IconSymbol size={64} name="trophy.fill" color={BrandColors.gray} />
+          <Text style={styles.emptyText}>Пока нет участников</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={leaderboard}
+          renderItem={({ item }) => (
+            <LeaderboardCard user={item} isCurrentUser={item.id === user?.id} />
+          )}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
 
-      {/* Leaderboard List */}
-      <FlatList
-        data={topUsers}
-        renderItem={({ item }) => <LeaderboardCard user={item} />}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
-
-      {/* Current User Card (Pinned) */}
-      {currentUser && (
+      {/* Current User Rank (Pinned) */}
+      {user && rankData && (
         <View style={styles.currentUserContainer}>
-          <LeaderboardCard user={currentUser} />
+          <View style={[styles.card, styles.currentUserCard]}>
+            <View style={styles.cardLeft}>
+              <View style={styles.positionContainer}>
+                <Text style={styles.position}>{rankData.rank}</Text>
+              </View>
+              <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                <Text style={styles.avatarText}>
+                  {(user.username || user.email?.split('@')[0] || '?').charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <Text style={styles.username} numberOfLines={1}>
+                {user.username || user.email?.split('@')[0] || 'Вы'}
+              </Text>
+            </View>
+            <Text style={styles.xp}>{(user.xp || 0).toLocaleString()} XP</Text>
+          </View>
         </View>
       )}
     </SafeAreaView>
@@ -348,6 +249,31 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  avatarPlaceholder: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: BrandColors.primary,
+  },
+  avatarText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: BrandColors.white,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+  },
+  emptyText: {
+    fontSize: 18,
+    color: BrandColors.gray,
   },
   username: {
     fontSize: 16,

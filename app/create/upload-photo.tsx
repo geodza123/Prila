@@ -193,6 +193,16 @@ export default function UploadPhotoScreen() {
           <IconSymbol size={24} name="camera" color={BrandColors.primary} />
           <Text style={styles.cameraButtonText}>Сделать снимок</Text>
         </TouchableOpacity>
+
+        {/* Skip Button */}
+        <TouchableOpacity
+          style={[styles.skipButton, isProcessing && styles.buttonDisabled]}
+          onPress={() => router.push('/create/poll-details')}
+          activeOpacity={0.8}
+          disabled={isProcessing}
+        >
+          <Text style={styles.skipButtonText}>Пропустить</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -311,5 +321,16 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.5,
+  },
+  skipButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    marginTop: 16,
+  },
+  skipButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: BrandColors.gray,
   },
 });

@@ -11,13 +11,14 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
 
-  // Calculate XP for next level (simple formula: level * 100)
-  const nextLevelXP = user ? (user.level + 1) * 100 : 100;
+  // Calculate XP for next level (level 1 starts at 0 XP, level 2 at 100 XP, etc.)
   const currentXP = user?.xp || 0;
-  const xpForCurrentLevel = user ? user.level * 100 : 0;
+  const currentLevel = user?.level || 1;
+  const xpForCurrentLevel = (currentLevel - 1) * 100; // Level 1 = 0, Level 2 = 100, etc.
+  const xpForNextLevel = currentLevel * 100; // Level 2 = 100, Level 3 = 200, etc.
   const xpInCurrentLevel = currentXP - xpForCurrentLevel;
-  const xpNeededForNextLevel = nextLevelXP - xpForCurrentLevel;
-  const xpPercentage = (xpInCurrentLevel / xpNeededForNextLevel) * 100;
+  const xpNeededForNextLevel = xpForNextLevel - xpForCurrentLevel; // Always 100
+  const xpPercentage = xpNeededForNextLevel > 0 ? (xpInCurrentLevel / xpNeededForNextLevel) * 100 : 0;
 
   const handleVotingHistory = () => {
     router.push('/voting-history');
@@ -76,11 +77,13 @@ export default function ProfileScreen() {
           ) : (
             <View style={styles.avatarPlaceholder}>
               <Text style={styles.avatarPlaceholderText}>
-                {user?.username?.charAt(0).toUpperCase() || user?.phone?.slice(-2) || '?'}
+                {user?.username?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || '?'}
               </Text>
             </View>
           )}
-          <Text style={styles.username}>{user?.username || user?.phone || 'Пользователь'}</Text>
+          <Text style={styles.username}>
+            {user?.username || (user?.email ? user.email.split('@')[0] : 'Пользователь')}
+          </Text>
           <Text style={styles.level}>Уровень {user?.level || 1}</Text>
         </View>
 

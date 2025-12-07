@@ -15,7 +15,7 @@ export default function SelectCategoryScreen() {
 
   const handleClose = () => {
     resetPollData();
-    router.back();
+    router.replace('/(tabs)');
   };
 
   const handleCategorySelect = (categoryId: string) => {

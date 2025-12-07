@@ -9,9 +9,12 @@ import {
   Share,
   Alert,
   Image,
+  Modal,
+  Pressable,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import Slider from '@react-native-community/slider';
 import { BrandColors } from '@/constants/theme';
 import { Poll, PollOption } from '@/lib/apiTypes';
 
@@ -30,6 +33,8 @@ export default function PollCard({ poll, onVote, onFavorite, isVoting }: PollCar
   const [isFavorite, setIsFavorite] = useState(poll.isFavorite || false);
   const [localTotalVotes, setLocalTotalVotes] = useState(poll.totalVotes);
   const [localOptions, setLocalOptions] = useState(poll.options);
+  const [showMenu, setShowMenu] = useState(false);
+  const [sliderValue, setSliderValue] = useState(50); // For large scale polls
 
   // Sync with poll data changes
   useEffect(() => {
@@ -39,6 +44,20 @@ export default function PollCard({ poll, onVote, onFavorite, isVoting }: PollCar
     setLocalTotalVotes(poll.totalVotes);
     setLocalOptions(poll.options);
   }, [poll]);
+
+  // Initialize slider value to middle of scale range
+  useEffect(() => {
+    if (poll.options.length > 10) {
+      const isNumeric = poll.options.every(opt => /^\d+$/.test(opt.text.trim()));
+      if (isNumeric) {
+        const values = poll.options.map(opt => parseInt(opt.text.trim(), 10));
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const middle = Math.round((min + max) / 2);
+        setSliderValue(middle);
+      }
+    }
+  }, [poll.options]);
 
   const handleVote = (optionId: string) => {
     if (poll.hasVoted || isVoting) return;
@@ -73,27 +92,18 @@ export default function PollCard({ poll, onVote, onFavorite, isVoting }: PollCar
     }
   };
 
+  const handleOpenMenu = () => {
+    setShowMenu(true);
+  };
+
   const handleReport = () => {
-    Alert.alert(
-      'Меню',
-      'Выберите действие',
-      [
-        {
-          text: 'Пожаловаться',
-          style: 'destructive',
-          onPress: () => {
-            Alert.alert('Спасибо', 'Ваша жалоба отправлена на модерацию');
-          },
-        },
-        {
-          text: 'Не интересует',
-          onPress: () => {
-            Alert.alert('Понятно', 'Мы покажем меньше таких опросов');
-          },
-        },
-        { text: 'Отмена', style: 'cancel' },
-      ]
-    );
+    setShowMenu(false);
+    Alert.alert('Спасибо', 'Ваша жалоба отправлена на модерацию');
+  };
+
+  const handleNotInterested = () => {
+    setShowMenu(false);
+    Alert.alert('Понятно', 'Мы покажем меньше таких опросов');
   };
 
   const getVotePercentage = (option: PollOption) => {
@@ -129,6 +139,72 @@ export default function PollCard({ poll, onVote, onFavorite, isVoting }: PollCar
     </View>
   );
 
+  // Check if poll is a scale type (many numeric options like 1-10 or 1-100)
+  function isScaleType(): boolean {
+    if (localOptions.length < 5) return false;
+    // Check if all options are numeric
+    return localOptions.every(opt => /^\d+$/.test(opt.text.trim()));
+  }
+
+  // Check if it's a large scale (more than 10 options) - use slider
+  function isLargeScale(): boolean {
+    return isScaleType() && localOptions.length > 10;
+  }
+
+  // Get min and max values for scale
+  function getScaleRange(): { min: number; max: number } {
+    const values = localOptions.map(opt => parseInt(opt.text.trim(), 10));
+    return {
+      min: Math.min(...values),
+      max: Math.max(...values),
+    };
+  }
+
+  // Handle slider vote
+  const handleSliderVote = () => {
+    if (poll.hasVoted || isVoting) return;
+
+    // Find the option that matches the slider value (rounded)
+    const roundedValue = Math.round(sliderValue);
+    let targetOption = localOptions.find(opt => parseInt(opt.text.trim(), 10) === roundedValue);
+
+    // If no exact match, find the closest option
+    if (!targetOption && localOptions.length > 0) {
+      let closestOption = localOptions[0];
+      let closestDiff = Math.abs(parseInt(localOptions[0].text.trim(), 10) - roundedValue);
+
+      localOptions.forEach(opt => {
+        const optValue = parseInt(opt.text.trim(), 10);
+        if (!isNaN(optValue)) {
+          const diff = Math.abs(optValue - roundedValue);
+          if (diff < closestDiff) {
+            closestDiff = diff;
+            closestOption = opt;
+          }
+        }
+      });
+      targetOption = closestOption;
+    }
+
+    if (targetOption) {
+      handleVote(targetOption.id);
+    }
+  };
+
+  // Get average vote for results display
+  function getAverageVote(): number {
+    let totalWeightedVotes = 0;
+    let totalVotes = 0;
+
+    localOptions.forEach(opt => {
+      const value = parseInt(opt.text.trim(), 10);
+      totalWeightedVotes += value * opt.voteCount;
+      totalVotes += opt.voteCount;
+    });
+
+    return totalVotes > 0 ? Math.round(totalWeightedVotes / totalVotes) : 0;
+  }
+
   function renderContent() {
     return (
       <>
@@ -153,71 +229,187 @@ export default function PollCard({ poll, onVote, onFavorite, isVoting }: PollCar
         {/* Options */}
         <View style={styles.optionsContainer}>
           {showResults ? (
-            // Results View
-            localOptions.map((option) => {
-              const percentage = getVotePercentage(option);
-              const isSelected = selectedOption === option.id;
-
-              return (
-                <View key={option.id} style={styles.resultContainer}>
-                  {/* Option Image (if exists) */}
-                  {option.imageUrl && (
-                    <Image
-                      source={{ uri: option.imageUrl }}
-                      style={styles.optionImage}
-                      resizeMode="cover"
-                    />
-                  )}
-                  <View style={styles.resultContent}>
-                    <View style={styles.resultHeader}>
-                      <View style={styles.optionTextContainer}>
-                        <Text style={[styles.optionText, isSelected && styles.selectedOptionText]}>
-                          {option.text}
-                        </Text>
-                        {isSelected && (
-                          <Ionicons name="checkmark-circle" size={18} color={BrandColors.primary} />
-                        )}
-                      </View>
-                      <Text style={styles.percentageText}>{percentage}%</Text>
-                    </View>
-                    <View style={styles.progressBarBg}>
-                      <View
-                        style={[
-                          styles.progressBar,
-                          { width: `${percentage}%` },
-                          isSelected && styles.selectedProgressBar,
-                        ]}
-                      />
-                    </View>
-                    <Text style={styles.voteCountText}>
-                      {option.voteCount} {getVotesWord(option.voteCount)}
+            // Results View - check if it's a scale
+            isLargeScale() ? (
+              // Large scale results - show average and user's vote
+              <View style={styles.sliderResultsContainer}>
+                <View style={styles.sliderResultRow}>
+                  <View style={styles.sliderResultItem}>
+                    <Text style={styles.sliderResultLabel}>Среднее</Text>
+                    <Text style={styles.sliderResultValue}>{getAverageVote()}</Text>
+                  </View>
+                  <View style={styles.sliderResultDivider} />
+                  <View style={styles.sliderResultItem}>
+                    <Text style={styles.sliderResultLabel}>Ваш голос</Text>
+                    <Text style={[styles.sliderResultValue, styles.sliderResultValueHighlight]}>
+                      {localOptions.find(o => o.id === selectedOption)?.text || '-'}
                     </Text>
                   </View>
                 </View>
-              );
-            })
-          ) : (
-            // Voting Buttons with images
-            localOptions.map((option) => (
-              <TouchableOpacity
-                key={option.id}
-                style={styles.voteButton}
-                onPress={() => handleVote(option.id)}
-                activeOpacity={0.8}
-                disabled={isVoting}
-              >
-                {option.imageUrl && (
-                  <Image
-                    source={{ uri: option.imageUrl }}
-                    style={styles.voteOptionImage}
-                    resizeMode="cover"
-                  />
-                )}
-                <View style={styles.voteButtonContent}>
-                  <Text style={styles.voteButtonText}>{option.text}</Text>
+                <View style={styles.sliderResultBar}>
+                  <View style={styles.sliderResultBarTrack}>
+                    <View
+                      style={[
+                        styles.sliderResultBarAverage,
+                        { left: `${((getAverageVote() - getScaleRange().min) / (getScaleRange().max - getScaleRange().min)) * 100}%` },
+                      ]}
+                    />
+                  </View>
+                  <View style={styles.sliderResultBarLabels}>
+                    <Text style={styles.sliderMinMax}>{getScaleRange().min}</Text>
+                    <Text style={styles.sliderMinMax}>{getScaleRange().max}</Text>
+                  </View>
                 </View>
-              </TouchableOpacity>
-            ))
+                <Text style={styles.totalVotesText}>
+                  Всего: {localTotalVotes} {getVotesWord(localTotalVotes)}
+                </Text>
+              </View>
+            ) : isScaleType() ? (
+              // Small scale results - show grid
+              <View style={styles.scaleResultsContainer}>
+                <View style={styles.scaleResultsGrid}>
+                  {localOptions.map((option) => {
+                    const percentage = getVotePercentage(option);
+                    const isSelected = selectedOption === option.id;
+                    return (
+                      <View
+                        key={option.id}
+                        style={[
+                          styles.scaleResultItem,
+                          isSelected && styles.scaleResultItemSelected,
+                        ]}
+                      >
+                        <Text style={[
+                          styles.scaleResultNumber,
+                          isSelected && styles.scaleResultNumberSelected,
+                        ]}>{option.text}</Text>
+                        <Text style={styles.scaleResultPercent}>{percentage}%</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+                <Text style={styles.totalVotesText}>
+                  Всего: {localTotalVotes} {getVotesWord(localTotalVotes)}
+                </Text>
+              </View>
+            ) : (
+              // Regular results
+              localOptions.map((option) => {
+                const percentage = getVotePercentage(option);
+                const isSelected = selectedOption === option.id;
+
+                return (
+                  <View key={option.id} style={styles.resultContainer}>
+                    {option.imageUrl && (
+                      <Image
+                        source={{ uri: option.imageUrl }}
+                        style={styles.optionImage}
+                        resizeMode="cover"
+                      />
+                    )}
+                    <View style={styles.resultContent}>
+                      <View style={styles.resultHeader}>
+                        <View style={styles.optionTextContainer}>
+                          <Text style={[styles.optionText, isSelected && styles.selectedOptionText]}>
+                            {option.text}
+                          </Text>
+                          {isSelected && (
+                            <Ionicons name="checkmark-circle" size={18} color={BrandColors.primary} />
+                          )}
+                        </View>
+                        <Text style={styles.percentageText}>{percentage}%</Text>
+                      </View>
+                      <View style={styles.progressBarBg}>
+                        <View
+                          style={[
+                            styles.progressBar,
+                            { width: `${percentage}%` },
+                            isSelected && styles.selectedProgressBar,
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.voteCountText}>
+                        {option.voteCount} {getVotesWord(option.voteCount)}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })
+            )
+          ) : (
+            // Voting Buttons - check if it's a scale
+            isLargeScale() ? (
+              // Large scale (1-100) - use slider
+              <View style={styles.sliderContainer}>
+                <Text style={styles.sliderValue}>{Math.round(sliderValue)}</Text>
+                <View style={styles.sliderWrapper}>
+                  <Text style={styles.sliderMinMax}>{getScaleRange().min}</Text>
+                  <Slider
+                    style={styles.slider}
+                    minimumValue={getScaleRange().min}
+                    maximumValue={getScaleRange().max}
+                    step={1}
+                    value={sliderValue}
+                    onValueChange={(val) => setSliderValue(Math.round(val))}
+                    minimumTrackTintColor={BrandColors.primary}
+                    maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
+                    thumbTintColor={BrandColors.primary}
+                    disabled={isVoting}
+                  />
+                  <Text style={styles.sliderMinMax}>{getScaleRange().max}</Text>
+                </View>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.voteSubmitButton,
+                    isVoting && styles.buttonDisabled,
+                    pressed && styles.voteSubmitButtonPressed,
+                  ]}
+                  onPress={handleSliderVote}
+                  disabled={isVoting}
+                >
+                  <Text style={styles.voteSubmitButtonText}>Проголосовать</Text>
+                </Pressable>
+              </View>
+            ) : isScaleType() ? (
+              // Small scale (1-10) - use grid
+              <View style={styles.scaleContainer}>
+                <View style={styles.scaleGrid}>
+                  {localOptions.map((option) => (
+                    <TouchableOpacity
+                      key={option.id}
+                      style={styles.scaleButton}
+                      onPress={() => handleVote(option.id)}
+                      activeOpacity={0.7}
+                      disabled={isVoting}
+                    >
+                      <Text style={styles.scaleButtonText}>{option.text}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              // Regular voting buttons
+              localOptions.map((option) => (
+                <TouchableOpacity
+                  key={option.id}
+                  style={styles.voteButton}
+                  onPress={() => handleVote(option.id)}
+                  activeOpacity={0.8}
+                  disabled={isVoting}
+                >
+                  {option.imageUrl && (
+                    <Image
+                      source={{ uri: option.imageUrl }}
+                      style={styles.voteOptionImage}
+                      resizeMode="cover"
+                    />
+                  )}
+                  <View style={styles.voteButtonContent}>
+                    <Text style={styles.voteButtonText}>{option.text}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )
           )}
         </View>
 
@@ -229,64 +421,149 @@ export default function PollCard({ poll, onVote, onFavorite, isVoting }: PollCar
           </View>
         )}
 
-        {/* Creator Info */}
-        {poll.creator && (
-          <View style={styles.creatorContainer}>
-            <View style={styles.creatorAvatar}>
-              {poll.creator.avatar ? (
-                <Image source={{ uri: poll.creator.avatar }} style={styles.avatarImage} />
-              ) : (
-                <Text style={styles.avatarText}>
-                  {(poll.creator.username || 'U')[0].toUpperCase()}
-                </Text>
-              )}
+        {/* Creator Info + Menu */}
+        <View style={styles.creatorRow}>
+          {poll.creator && (
+            <View style={styles.creatorContainer}>
+              <View style={styles.creatorAvatar}>
+                {poll.creator.avatar ? (
+                  <Image source={{ uri: poll.creator.avatar }} style={styles.avatarImage} />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {(poll.creator.username || poll.creator.email?.split('@')[0] || 'U')[0].toUpperCase()}
+                  </Text>
+                )}
+              </View>
+              <Text style={styles.creatorName}>
+                {poll.creator.username || poll.creator.email?.split('@')[0] || 'Автор'}
+              </Text>
             </View>
-            <Text style={styles.creatorName}>
-              {poll.creator.username || 'Пользователь'}
-            </Text>
-          </View>
-        )}
+          )}
 
-        {/* Side Panel */}
-        <View style={styles.sidePanel}>
-          {/* Favorite Button */}
-          <TouchableOpacity
-            style={styles.sidePanelButton}
-            onPress={handleFavorite}
-            activeOpacity={0.7}
-          >
-            <View style={styles.iconContainer}>
+          {/* Action Buttons */}
+          <View style={styles.actionButtons}>
+            {/* Like */}
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={handleFavorite}
+              activeOpacity={0.7}
+            >
               <Ionicons
-                name={isFavorite ? 'heart' : 'heart-outline'}
-                size={28}
-                color={isFavorite ? '#FF3B30' : BrandColors.white}
+                name={isFavorite ? "heart" : "heart-outline"}
+                size={22}
+                color={isFavorite ? "#FF453A" : BrandColors.white}
               />
-            </View>
-            <Text style={styles.sidePanelText}>{poll.favoritesCount}</Text>
-          </TouchableOpacity>
+            </TouchableOpacity>
 
-          {/* Share Button */}
-          <TouchableOpacity
-            style={styles.sidePanelButton}
-            onPress={handleShare}
-            activeOpacity={0.7}
-          >
-            <View style={styles.iconContainer}>
-              <Ionicons name="share-outline" size={28} color={BrandColors.white} />
-            </View>
-          </TouchableOpacity>
+            {/* Share */}
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={handleShare}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="share-outline"
+                size={22}
+                color={BrandColors.white}
+              />
+            </TouchableOpacity>
 
-          {/* Menu Button */}
-          <TouchableOpacity
-            style={styles.sidePanelButton}
-            onPress={handleReport}
-            activeOpacity={0.7}
-          >
-            <View style={styles.iconContainer}>
-              <Ionicons name="ellipsis-horizontal" size={28} color={BrandColors.white} />
-            </View>
-          </TouchableOpacity>
+            {/* Menu */}
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={handleOpenMenu}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="ellipsis-horizontal"
+                size={22}
+                color={BrandColors.white}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
+
+        {/* Menu Modal */}
+        <Modal
+          visible={showMenu}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowMenu(false)}
+        >
+          <Pressable style={styles.modalOverlay} onPress={() => setShowMenu(false)}>
+            <View style={styles.menuModal}>
+              {/* Like */}
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => {
+                  setShowMenu(false);
+                  handleFavorite();
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name={isFavorite ? "heart" : "heart-outline"}
+                  size={22}
+                  color={isFavorite ? "#FF453A" : BrandColors.white}
+                />
+                <Text style={styles.menuItemText}>
+                  {isFavorite ? 'Убрать из избранного' : 'В избранное'}
+                </Text>
+              </TouchableOpacity>
+
+              <View style={styles.menuDivider} />
+
+              {/* Share */}
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => {
+                  setShowMenu(false);
+                  handleShare();
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="share-outline" size={22} color={BrandColors.white} />
+                <Text style={styles.menuItemText}>Поделиться</Text>
+              </TouchableOpacity>
+
+              <View style={styles.menuDivider} />
+
+              {/* Not interested */}
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={handleNotInterested}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="eye-off-outline" size={22} color={BrandColors.white} />
+                <Text style={styles.menuItemText}>Не интересует</Text>
+              </TouchableOpacity>
+
+              <View style={styles.menuDivider} />
+
+              {/* Report */}
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={handleReport}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="flag-outline" size={22} color="#FF453A" />
+                <Text style={[styles.menuItemText, { color: '#FF453A' }]}>Пожаловаться</Text>
+              </TouchableOpacity>
+
+              <View style={styles.menuDivider} />
+
+              {/* Cancel */}
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => setShowMenu(false)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close-outline" size={22} color={BrandColors.grayLight} />
+                <Text style={[styles.menuItemText, { color: BrandColors.grayLight }]}>Отмена</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Modal>
       </>
     );
   }
@@ -471,11 +748,30 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: BrandColors.grayLight,
   },
+  creatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
   creatorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginBottom: 8,
+    flex: 1,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  actionButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   creatorAvatar: {
     width: 36,
@@ -503,30 +799,211 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
-  sidePanel: {
-    position: 'absolute',
-    right: 12,
-    bottom: 180,
-    gap: 20,
+  // Scale styles (for 1-10 type polls)
+  scaleContainer: {
+    marginBottom: 8,
   },
-  sidePanelButton: {
-    alignItems: 'center',
-    gap: 4,
+  scaleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
   },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  scaleButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  sidePanelText: {
-    fontSize: 12,
+  scaleButtonText: {
+    fontSize: 18,
+    fontWeight: '700',
     color: BrandColors.white,
+  },
+  scaleResultsContainer: {
+    alignItems: 'center',
+  },
+  scaleResultsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  scaleResultItem: {
+    width: 52,
+    height: 60,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  scaleResultItemSelected: {
+    backgroundColor: 'rgba(139, 92, 246, 0.3)',
+    borderColor: BrandColors.primary,
+    borderWidth: 2,
+  },
+  scaleResultNumber: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: BrandColors.white,
+    marginBottom: 2,
+  },
+  scaleResultNumberSelected: {
+    color: BrandColors.primary,
+  },
+  scaleResultPercent: {
+    fontSize: 11,
     fontWeight: '600',
-    textShadowColor: 'rgba(0, 0, 0, 0.8)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    color: BrandColors.grayLight,
+  },
+  totalVotesText: {
+    fontSize: 13,
+    color: BrandColors.grayLight,
+    textAlign: 'center',
+  },
+  // Slider styles for large scales (1-100)
+  sliderContainer: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  sliderValue: {
+    fontSize: 48,
+    fontWeight: '700',
+    color: BrandColors.primary,
+    marginBottom: 16,
+  },
+  sliderWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    paddingHorizontal: 8,
+  },
+  slider: {
+    flex: 1,
+    height: 40,
+    marginHorizontal: 8,
+  },
+  sliderMinMax: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: BrandColors.grayLight,
+    minWidth: 30,
+    textAlign: 'center',
+  },
+  voteSubmitButton: {
+    backgroundColor: BrandColors.primary,
+    paddingVertical: 14,
+    paddingHorizontal: 40,
+    borderRadius: 12,
+    marginTop: 20,
+  },
+  voteSubmitButtonPressed: {
+    backgroundColor: BrandColors.primaryDark,
+    transform: [{ scale: 0.98 }],
+  },
+  voteSubmitButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: BrandColors.white,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
+  },
+  // Slider results styles
+  sliderResultsContainer: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  sliderResultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  sliderResultItem: {
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  sliderResultLabel: {
+    fontSize: 13,
+    color: BrandColors.grayLight,
+    marginBottom: 4,
+  },
+  sliderResultValue: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: BrandColors.white,
+  },
+  sliderResultValueHighlight: {
+    color: BrandColors.primary,
+  },
+  sliderResultDivider: {
+    width: 1,
+    height: 50,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  sliderResultBar: {
+    width: '100%',
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  sliderResultBarTrack: {
+    height: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: 4,
+    position: 'relative',
+    marginBottom: 8,
+  },
+  sliderResultBarAverage: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: BrandColors.primary,
+    top: -4,
+    marginLeft: -8,
+  },
+  sliderResultBarLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  // Menu Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  menuModal: {
+    backgroundColor: '#1C1C1E',
+    borderRadius: 16,
+    width: '100%',
+    maxWidth: 300,
+    overflow: 'hidden',
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    gap: 14,
+  },
+  menuItemText: {
+    fontSize: 17,
+    fontWeight: '500',
+    color: BrandColors.white,
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    marginHorizontal: 16,
   },
 });
