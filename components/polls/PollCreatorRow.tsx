@@ -53,7 +53,9 @@ export default function PollCreatorRow({
             <Text style={styles.avatarText}>{getInitial()}</Text>
           )}
         </View>
-        <Text style={styles.creatorName}>{getDisplayName()}</Text>
+        <Text style={styles.creatorName} numberOfLines={1} ellipsizeMode="tail">
+          {getDisplayName()}
+        </Text>
 
         {/* Follow button */}
         {!isOwnPoll && showFollowButton && (
@@ -77,17 +79,17 @@ export default function PollCreatorRow({
         <TouchableOpacity style={styles.actionButton} onPress={onFavorite} activeOpacity={0.7}>
           <Ionicons
             name={isFavorite ? 'heart' : 'heart-outline'}
-            size={22}
+            size={20}
             color={isFavorite ? '#FF453A' : BrandColors.white}
           />
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionButton} onPress={onShare} activeOpacity={0.7}>
-          <Ionicons name="share-outline" size={22} color={BrandColors.white} />
+          <Ionicons name="share-outline" size={20} color={BrandColors.white} />
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionButton} onPress={onOpenMenu} activeOpacity={0.7}>
-          <Ionicons name="ellipsis-horizontal" size={22} color={BrandColors.white} />
+          <Ionicons name="ellipsis-horizontal" size={20} color={BrandColors.white} />
         </TouchableOpacity>
       </View>
     </View>
@@ -104,8 +106,9 @@ const styles = StyleSheet.create({
   creatorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     flex: 1,
+    minWidth: 0, // Allow text to shrink
   },
   creatorAvatar: {
     width: 36,
@@ -132,13 +135,15 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
+    flexShrink: 1,
+    maxWidth: 120,
   },
   followButton: {
     backgroundColor: BrandColors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-    marginLeft: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    marginLeft: 6,
   },
   followingButton: {
     backgroundColor: 'transparent',
@@ -146,7 +151,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.grayLight,
   },
   followButtonText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     color: BrandColors.white,
   },
@@ -156,12 +161,13 @@ const styles = StyleSheet.create({
   actionButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   actionButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
     justifyContent: 'center',
     alignItems: 'center',
