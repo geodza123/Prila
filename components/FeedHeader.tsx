@@ -5,8 +5,8 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 
 interface FeedHeaderProps {
-  activeTab: 'poll' | 'quiz';
-  onTabChange: (tab: 'poll' | 'quiz') => void;
+  activeTab: 'poll' | 'quiz' | 'following';
+  onTabChange: (tab: 'poll' | 'quiz' | 'following') => void;
   onFilterPress: () => void;
 }
 
@@ -33,6 +33,16 @@ export default function FeedHeader({ activeTab, onTabChange, onFilterPress }: Fe
           >
             <Text style={[styles.tabText, activeTab === 'quiz' && styles.activeTabText]}>
               Викторины
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tab, activeTab === 'following' && styles.activeTab]}
+            onPress={() => onTabChange('following')}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.tabText, activeTab === 'following' && styles.activeTabText]}>
+              Подписки
             </Text>
           </TouchableOpacity>
         </View>
@@ -74,7 +84,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   tab: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 20,
   },

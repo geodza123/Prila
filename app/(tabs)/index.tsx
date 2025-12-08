@@ -11,19 +11,22 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import PollCard from '@/components/PollCard';
 import FeedHeader from '@/components/FeedHeader';
 import FilterModal, { FilterOptions } from '@/components/FilterModal';
 import { BrandColors } from '@/constants/theme';
 import { usePolls, useVote, useAddFavorite, useRemoveFavorite } from '@/hooks/usePolls';
+import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
 import { Poll, PollFilters } from '@/lib/apiTypes';
 import { useAuth } from '@/contexts/AuthContext';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function FeedScreen() {
-  const { refreshUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<'poll' | 'quiz'>('poll');
+  const router = useRouter();
+  const { user, refreshUser } = useAuth();
+  const [activeTab, setActiveTab] = useState<'poll' | 'quiz' | 'following'>('poll');
   const [filters, setFilters] = useState<PollFilters>({});
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -43,17 +46,18 @@ export default function FeedScreen() {
   const voteMutation = useVote();
   const addFavoriteMutation = useAddFavorite();
   const removeFavoriteMutation = useRemoveFavorite();
+  const followMutation = useFollowUser();
+  const unfollowMutation = useUnfollowUser();
 
-  const handleTabChange = (tab: 'poll' | 'quiz') => {
+  const handleTabChange = (tab: 'poll' | 'quiz' | 'following') => {
     setActiveTab(tab);
     // Update filters based on tab
     if (tab === 'quiz') {
-      setFilters(prev => ({ ...prev, isOfficial: true }));
+      setFilters({ isOfficial: true });
+    } else if (tab === 'following') {
+      setFilters({ followingOnly: true });
     } else {
-      setFilters(prev => {
-        const { isOfficial, ...rest } = prev;
-        return rest;
-      });
+      setFilters({});
     }
     setCurrentIndex(0);
     try {
@@ -109,6 +113,21 @@ export default function FeedScreen() {
     }
   }, [polls, addFavoriteMutation, removeFavoriteMutation]);
 
+  const handleFollow = useCallback((userId: string) => {
+    // Find poll by creator to check if already following
+    const poll = polls?.find(p => p.creator?.id === userId);
+
+    if (poll?.creator?.isFollowing) {
+      unfollowMutation.mutate(userId);
+    } else {
+      followMutation.mutate(userId);
+    }
+  }, [polls, followMutation, unfollowMutation]);
+
+  const handleCreatorPress = useCallback((userId: string) => {
+    router.push(`/user/${userId}`);
+  }, [router]);
+
   const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
     if (viewableItems.length > 0) {
       setCurrentIndex(viewableItems[0].index || 0);
@@ -124,9 +143,12 @@ export default function FeedScreen() {
       poll={item}
       onVote={handleVote}
       onFavorite={handleFavorite}
+      onFollow={handleFollow}
+      onCreatorPress={handleCreatorPress}
       isVoting={voteMutation.isPending}
+      currentUserId={user?.id}
     />
-  ), [handleVote, handleFavorite, voteMutation.isPending]);
+  ), [handleVote, handleFavorite, handleFollow, handleCreatorPress, voteMutation.isPending, user?.id]);
 
   // Loading state
   if (isLoading) {

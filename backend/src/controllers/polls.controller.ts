@@ -13,6 +13,7 @@ export class PollsController {
         sort?: 'new' | 'popular' | 'trending'
         status?: 'active' | 'completed'
         isOfficial?: string
+        followingOnly?: string
         limit?: string
         offset?: string
       }
@@ -20,7 +21,7 @@ export class PollsController {
     reply: FastifyReply
   ) {
     try {
-      const { category, sort, status, isOfficial, limit, offset } = request.query
+      const { category, sort, status, isOfficial, followingOnly, limit, offset } = request.query
       const userId = (request as any).userId // From auth middleware (optional)
 
       const polls = await pollsService.getPolls({
@@ -28,6 +29,7 @@ export class PollsController {
         sort,
         status,
         isOfficial: isOfficial !== undefined ? isOfficial === 'true' : undefined,
+        followingOnly: followingOnly === 'true',
         limit: limit ? parseInt(limit) : 20,
         offset: offset ? parseInt(offset) : 0,
         userId

@@ -1,6 +1,5 @@
 import { S3Client, PutObjectCommand, DeleteObjectCommand, CreateBucketCommand, HeadBucketCommand, PutBucketPolicyCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { Readable } from 'stream'
 
 /**
  * Upload Service for MinIO (S3-compatible storage)
@@ -132,6 +131,12 @@ export class UploadService {
    * @returns Public URL to access the file
    */
   getPublicUrl(key: string): string {
+    // Use public URL if configured (for production with nginx proxy)
+    const publicUrl = process.env.MINIO_PUBLIC_URL
+    if (publicUrl) {
+      return `${publicUrl}/${key}`
+    }
+    // Fallback to direct MinIO URL
     const useSSL = process.env.MINIO_USE_SSL === 'true'
     return `http${useSSL ? 's' : ''}://${this.endpoint}:${this.port}/${this.bucket}/${key}`
   }

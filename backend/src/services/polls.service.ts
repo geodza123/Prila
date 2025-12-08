@@ -11,6 +11,7 @@ export class PollsService {
     limit?: number
     offset?: number
     userId?: string
+    followingOnly?: boolean // New: only show polls from followed users
   }) {
     const {
       category,
@@ -19,14 +20,26 @@ export class PollsService {
       isOfficial,
       limit = 20,
       offset = 0,
-      userId
+      userId,
+      followingOnly = false
     } = filters
+
+    // If followingOnly, get list of followed user IDs
+    let followingIds: string[] = []
+    if (followingOnly && userId) {
+      const following = await prisma.follow.findMany({
+        where: { followerId: userId },
+        select: { followingId: true }
+      })
+      followingIds = following.map(f => f.followingId)
+    }
 
     const polls = await prisma.poll.findMany({
       where: {
         ...(category && { category }),
         ...(status && { status }),
-        ...(isOfficial !== undefined && { isOfficial })
+        ...(isOfficial !== undefined && { isOfficial }),
+        ...(followingOnly && followingIds.length > 0 && { userId: { in: followingIds } })
       },
       include: {
         options: {
@@ -54,7 +67,7 @@ export class PollsService {
     })
 
     // Helper to format poll for API response
-    const formatPoll = (poll: any, hasVoted: boolean, votedOptionId: string | null, isFavorite: boolean) => ({
+    const formatPoll = (poll: any, hasVoted: boolean, votedOptionId: string | null, isFavorite: boolean, isFollowingCreator: boolean) => ({
       id: poll.id,
       title: poll.title,
       category: poll.category,
@@ -64,7 +77,10 @@ export class PollsService {
       endsAt: poll.endsAt,
       createdAt: poll.createdAt,
       creatorId: poll.userId,
-      creator: poll.user,
+      creator: {
+        ...poll.user,
+        isFollowing: isFollowingCreator
+      },
       options: poll.options.map((opt: any) => ({
         id: opt.id,
         pollId: opt.pollId,
@@ -80,9 +96,10 @@ export class PollsService {
       isFavorite
     })
 
-    // If user is authenticated, get their votes and favorites for these polls
+    // If user is authenticated, get their votes, favorites and following for these polls
     if (userId && polls.length > 0) {
       const pollIds = polls.map(p => p.id)
+      const creatorIds = [...new Set(polls.map(p => p.userId))]
 
       // Get user's votes for these polls
       const userVotes = await prisma.vote.findMany({
@@ -107,21 +124,34 @@ export class PollsService {
         }
       })
 
+      // Get user's following status for poll creators
+      const userFollowing = await prisma.follow.findMany({
+        where: {
+          followerId: userId,
+          followingId: { in: creatorIds }
+        },
+        select: {
+          followingId: true
+        }
+      })
+
       // Create lookup maps
       const votesMap = new Map(userVotes.map(v => [v.pollId, v.optionId]))
       const favoritesSet = new Set(userFavorites.map(f => f.pollId))
+      const followingSet = new Set(userFollowing.map(f => f.followingId))
 
-      // Add hasVoted and isFavorite to each poll
+      // Add hasVoted, isFavorite and isFollowing to each poll
       return polls.map(poll => formatPoll(
         poll,
         votesMap.has(poll.id),
         votesMap.get(poll.id) || null,
-        favoritesSet.has(poll.id)
+        favoritesSet.has(poll.id),
+        followingSet.has(poll.userId)
       ))
     }
 
     // Return polls without user-specific data
-    return polls.map(poll => formatPoll(poll, false, null, false))
+    return polls.map(poll => formatPoll(poll, false, null, false, false))
   }
 
   // Get single poll by ID

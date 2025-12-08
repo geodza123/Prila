@@ -23,8 +23,8 @@ export async function authMiddleware(
 
     // Attach user info to request
     ;(request as any).userId = payload.userId
-    ;(request as any).phone = payload.phone
-  } catch (error) {
+    ;(request as any).email = payload.email
+  } catch {
     return reply.code(401).send({
       error: 'Unauthorized',
       message: 'Invalid or expired token'
@@ -37,7 +37,7 @@ export async function authMiddleware(
  */
 export async function optionalAuthMiddleware(
   request: FastifyRequest,
-  reply: FastifyReply
+  _reply: FastifyReply
 ) {
   try {
     const authHeader = request.headers.authorization
@@ -52,9 +52,13 @@ export async function optionalAuthMiddleware(
 
     // Attach user info to request
     ;(request as any).userId = payload.userId
-    ;(request as any).phone = payload.phone
-  } catch (error) {
+    ;(request as any).email = payload.email
+  } catch {
     // Invalid token - ignore and continue without user info
     // This allows the request to proceed without authentication
   }
 }
+
+// Aliases for cleaner imports
+export const authenticate = authMiddleware
+export const optionalAuthenticate = optionalAuthMiddleware

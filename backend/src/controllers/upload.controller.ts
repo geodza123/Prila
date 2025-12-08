@@ -1,9 +1,7 @@
 import { FastifyRequest, FastifyReply } from 'fastify'
-import { MultipartFile } from '@fastify/multipart'
 import { UploadService } from '../services/upload.service'
 
 const uploadService = new UploadService()
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 
 export class UploadController {
   /**

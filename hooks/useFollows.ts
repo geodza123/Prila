@@ -1,0 +1,106 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '@/lib/api'
+import { pollKeys } from './usePolls'
+
+/**
+ * Query keys for follows
+ */
+export const followKeys = {
+  all: ['follows'] as const,
+  myFollowers: () => [...followKeys.all, 'my', 'followers'] as const,
+  myFollowing: () => [...followKeys.all, 'my', 'following'] as const,
+  userFollowers: (userId: string) => [...followKeys.all, userId, 'followers'] as const,
+  userFollowing: (userId: string) => [...followKeys.all, userId, 'following'] as const,
+  check: (userId: string) => [...followKeys.all, 'check', userId] as const,
+}
+
+/**
+ * Follow a user
+ */
+export function useFollowUser() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (userId: string) => api.followUser(userId),
+    onSuccess: () => {
+      // Invalidate polls to update isFollowing status
+      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
+      // Invalidate user profile if viewing
+      queryClient.invalidateQueries({ queryKey: ['user'] })
+      // Invalidate following lists
+      queryClient.invalidateQueries({ queryKey: followKeys.all })
+    },
+  })
+}
+
+/**
+ * Unfollow a user
+ */
+export function useUnfollowUser() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (userId: string) => api.unfollowUser(userId),
+    onSuccess: () => {
+      // Invalidate polls to update isFollowing status
+      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
+      // Invalidate user profile if viewing
+      queryClient.invalidateQueries({ queryKey: ['user'] })
+      // Invalidate following lists
+      queryClient.invalidateQueries({ queryKey: followKeys.all })
+    },
+  })
+}
+
+/**
+ * Check if following a user
+ */
+export function useCheckFollowing(userId: string) {
+  return useQuery({
+    queryKey: followKeys.check(userId),
+    queryFn: () => api.checkFollowing(userId),
+    enabled: !!userId,
+  })
+}
+
+/**
+ * Get current user's followers
+ */
+export function useMyFollowers() {
+  return useQuery({
+    queryKey: followKeys.myFollowers(),
+    queryFn: () => api.getMyFollowers(),
+  })
+}
+
+/**
+ * Get current user's following
+ */
+export function useMyFollowing() {
+  return useQuery({
+    queryKey: followKeys.myFollowing(),
+    queryFn: () => api.getMyFollowing(),
+  })
+}
+
+/**
+ * Get user's followers
+ */
+export function useUserFollowers(userId: string) {
+  return useQuery({
+    queryKey: followKeys.userFollowers(userId),
+    queryFn: () => api.getUserFollowers(userId),
+    enabled: !!userId,
+  })
+}
+
+/**
+ * Get user's following
+ */
+export function useUserFollowing(userId: string) {
+  return useQuery({
+    queryKey: followKeys.userFollowing(userId),
+    queryFn: () => api.getUserFollowing(userId),
+    enabled: !!userId,
+  })
+}

@@ -20,18 +20,22 @@ export interface PollOption {
   order: number
 }
 
+export interface PollCreator {
+  id: string
+  username: string | null
+  email?: string
+  avatar: string | null
+  level?: number
+  isFollowing?: boolean
+}
+
 export interface Poll {
   id: string
   title: string
   category: string
   imageUrl: string | null
   creatorId: string
-  creator?: {
-    id: string
-    username: string | null
-    email?: string
-    avatar: string | null
-  }
+  creator?: PollCreator
   options: PollOption[]
   totalVotes: number
   favoritesCount: number
@@ -185,4 +189,44 @@ export interface PollFilters extends PaginationParams {
   status?: 'active' | 'ended'
   sort?: 'new' | 'popular' | 'trending'
   isOfficial?: boolean
+  followingOnly?: boolean
+}
+
+// User Profile (public view)
+export interface UserProfile {
+  id: string
+  username: string | null
+  email?: string
+  avatar: string | null
+  level: number
+  xp: number
+  createdAt: string
+  stats: {
+    polls: number
+    votesGiven: number
+    votesReceived: number
+    followers: number
+    following: number
+  }
+  isFollowing: boolean
+}
+
+// Follow types
+export interface FollowUser {
+  id: string
+  username: string | null
+  email?: string
+  avatar: string | null
+  level: number
+  xp: number
+}
+
+export interface FollowersResponse {
+  followers: FollowUser[]
+  total: number
+}
+
+export interface FollowingResponse {
+  following: FollowUser[]
+  total: number
 }

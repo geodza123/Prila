@@ -26,6 +26,10 @@ model User {
   votes     Vote[]
   favorites Favorite[]
 
+  // Follow relationships
+  followers Follow[] @relation("following") // Users who follow this user
+  following Follow[] @relation("follower")  // Users this user follows
+
   @@map("users")
 }
 
@@ -105,4 +109,21 @@ model Favorite {
   @@unique([pollId, userId])
   @@index([userId])
   @@map("favorites")
+}
+
+// Follow model - user subscriptions
+model Follow {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now()) @map("created_at")
+
+  followerId  String @map("follower_id")  // Who is following
+  follower    User   @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+
+  followingId String @map("following_id") // Who is being followed
+  following   User   @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+  @@map("follows")
 }

@@ -47,7 +47,7 @@
       "eas": {
         "projectId": "ac8d33b7-d1a5-4f92-965c-bc2e38535917"
       },
-      "apiUrl": "http://185.200.179.150:3001/api"
+      "apiUrl": "https://photovote.ru/api"
     }
   }
 }

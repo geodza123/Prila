@@ -10,6 +10,8 @@ import votesRoutes from './routes/votes.routes'
 import favoritesRoutes from './routes/favorites.routes'
 import profileRoutes from './routes/profile.routes'
 import uploadRoutes from './routes/upload.routes'
+import followsRoutes from './routes/follows.routes'
+import usersRoutes from './routes/users.routes'
 
 const PORT = parseInt(process.env.PORT || '3000')
 const HOST = process.env.HOST || '0.0.0.0'
@@ -38,7 +40,7 @@ app.register(multipart, {
 })
 
 // Health check endpoint
-app.get('/health', async (request, reply) => {
+app.get('/health', async (_request, reply) => {
   try {
     await prisma.$queryRaw`SELECT 1`
     return reply.send({
@@ -62,9 +64,11 @@ app.register(votesRoutes, { prefix: '/api/votes' })
 app.register(favoritesRoutes, { prefix: '/api/favorites' })
 app.register(profileRoutes, { prefix: '/api/profile' })
 app.register(uploadRoutes, { prefix: '/api/upload' })
+app.register(followsRoutes, { prefix: '/api/follows' })
+app.register(usersRoutes, { prefix: '/api/users' })
 
 // Global error handler
-app.setErrorHandler((error, request, reply) => {
+app.setErrorHandler((error, _request, reply) => {
   app.log.error(error)
 
   reply.status(error.statusCode || 500).send({
@@ -83,8 +87,8 @@ const gracefulShutdown = async () => {
     await prisma.$disconnect()
     app.log.info('Server closed successfully')
     process.exit(0)
-  } catch (error) {
-    app.log.error('Error during shutdown:', error)
+  } catch (err) {
+    app.log.error({ err }, 'Error during shutdown')
     process.exit(1)
   }
 }
@@ -103,8 +107,8 @@ const start = async () => {
     await app.listen({ port: PORT, host: HOST })
     app.log.info(`Server running on http://${HOST}:${PORT}`)
     app.log.info(`Environment: ${process.env.NODE_ENV || 'development'}`)
-  } catch (error) {
-    app.log.error('Failed to start server:', error)
+  } catch (err) {
+    app.log.error({ err }, 'Failed to start server')
     process.exit(1)
   }
 }

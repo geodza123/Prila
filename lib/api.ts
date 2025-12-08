@@ -19,6 +19,10 @@ import {
   PresignedUrlRequest,
   PresignedUrlResponse,
   ApiError,
+  UserProfile,
+  FollowUser,
+  FollowersResponse,
+  FollowingResponse,
 } from './apiTypes'
 
 // Get API URL from environment
@@ -238,6 +242,53 @@ class ApiClient {
       },
     })
 
+    return response.data
+  }
+
+  // User profile endpoints
+  async getUserProfile(userId: string): Promise<UserProfile> {
+    const response = await this.client.get<UserProfile>(`/users/${userId}`)
+    return response.data
+  }
+
+  async getUserPolls(userId: string): Promise<Poll[]> {
+    const response = await this.client.get<Poll[]>(`/users/${userId}/polls`)
+    return response.data
+  }
+
+  // Follow endpoints
+  async followUser(userId: string): Promise<{ success: boolean; message: string }> {
+    const response = await this.client.post<{ success: boolean; message: string }>(`/follows/${userId}`)
+    return response.data
+  }
+
+  async unfollowUser(userId: string): Promise<{ success: boolean; message: string }> {
+    const response = await this.client.delete<{ success: boolean; message: string }>(`/follows/${userId}`)
+    return response.data
+  }
+
+  async checkFollowing(userId: string): Promise<{ isFollowing: boolean }> {
+    const response = await this.client.get<{ isFollowing: boolean }>(`/follows/${userId}/check`)
+    return response.data
+  }
+
+  async getMyFollowers(): Promise<FollowersResponse> {
+    const response = await this.client.get<FollowersResponse>('/follows/me/followers')
+    return response.data
+  }
+
+  async getMyFollowing(): Promise<FollowingResponse> {
+    const response = await this.client.get<FollowingResponse>('/follows/me/following')
+    return response.data
+  }
+
+  async getUserFollowers(userId: string): Promise<FollowersResponse> {
+    const response = await this.client.get<FollowersResponse>(`/follows/${userId}/followers`)
+    return response.data
+  }
+
+  async getUserFollowing(userId: string): Promise<FollowingResponse> {
+    const response = await this.client.get<FollowingResponse>(`/follows/${userId}/following`)
     return response.data
   }
 }
