@@ -49,6 +49,7 @@ export class PollsService {
           select: {
             id: true,
             username: true,
+            email: true,
             avatar: true
           }
         },
@@ -166,6 +167,7 @@ export class PollsService {
           select: {
             id: true,
             username: true,
+            email: true,
             avatar: true,
             level: true
           }
@@ -232,6 +234,7 @@ export class PollsService {
           select: {
             id: true,
             username: true,
+            email: true,
             avatar: true
           }
         }
