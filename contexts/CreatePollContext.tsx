@@ -16,8 +16,8 @@ export interface CreatePollData {
 interface CreatePollContextType {
   pollData: CreatePollData;
   setCategory: (category: string) => void;
-  setImageUri: (uri: string) => void;
-  setImageUrl: (url: string) => void;
+  setImageUri: (uri: string | null) => void;
+  setImageUrl: (url: string | null) => void;
   setQuestion: (question: string) => void;
   setAnswerType: (type: AnswerType) => void;
   setOptions: (options: string[]) => void;
@@ -46,11 +46,11 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
     setPollData(prev => ({ ...prev, category }));
   }, []);
 
-  const setImageUri = useCallback((uri: string) => {
+  const setImageUri = useCallback((uri: string | null) => {
     setPollData(prev => ({ ...prev, imageUri: uri }));
   }, []);
 
-  const setImageUrl = useCallback((url: string) => {
+  const setImageUrl = useCallback((url: string | null) => {
     setPollData(prev => ({ ...prev, imageUrl: url }));
   }, []);
 

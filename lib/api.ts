@@ -224,25 +224,40 @@ class ApiClient {
   }
 
   // Upload image via backend proxy (multipart)
+  // Using fetch instead of axios - axios has issues with FormData in React Native
   async uploadImageViaProxy(uri: string, filename: string): Promise<{ publicUrl: string; key: string }> {
+    console.log('[API] uploadImageViaProxy called, uri:', uri, 'filename:', filename)
+
     const formData = new FormData()
 
-    // Create file object from URI
-    const fileObj = {
+    // React Native FormData format
+    formData.append('file', {
       uri,
       name: filename,
       type: 'image/jpeg',
-    } as any
+    } as any)
 
-    formData.append('file', fileObj)
+    const token = await this.getToken()
+    console.log('[API] Sending POST to /upload via fetch...')
 
-    const response = await this.client.post<{ publicUrl: string; key: string; success: boolean }>('/upload', formData, {
+    const response = await fetch(`${API_URL}/upload`, {
+      method: 'POST',
       headers: {
-        'Content-Type': 'multipart/form-data',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        // DO NOT set Content-Type - fetch will set it with boundary
       },
+      body: formData,
     })
 
-    return response.data
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      console.error('[API] Upload failed:', response.status, errorData)
+      throw new Error(errorData.message || `Upload failed: ${response.status}`)
+    }
+
+    const data = await response.json()
+    console.log('[API] Upload response:', data)
+    return data
   }
 
   // User profile endpoints
@@ -252,8 +267,8 @@ class ApiClient {
   }
 
   async getUserPolls(userId: string): Promise<Poll[]> {
-    const response = await this.client.get<Poll[]>(`/users/${userId}/polls`)
-    return response.data
+    const response = await this.client.get<{ polls: Poll[]; total: number }>(`/users/${userId}/polls`)
+    return response.data.polls
   }
 
   // Follow endpoints

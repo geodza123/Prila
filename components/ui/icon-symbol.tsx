@@ -56,13 +56,15 @@ const MAPPING = {
  * This ensures a consistent look across platforms, and optimal resource usage.
  * Icon `name`s are based on SF Symbols and require manual mapping to Material Icons.
  */
+export type SFSymbols6_0 = IconSymbolName;
+
 export function IconSymbol({
   name,
   size = 24,
   color,
   style,
 }: {
-  name: IconSymbolName;
+  name: SFSymbols6_0;
   size?: number;
   color: string | OpaqueColorValue;
   style?: StyleProp<TextStyle>;

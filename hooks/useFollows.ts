@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { pollKeys } from './usePolls'
+import { userKeys } from './useUsers'
 
 /**
  * Query keys for follows
@@ -22,11 +23,11 @@ export function useFollowUser() {
 
   return useMutation({
     mutationFn: (userId: string) => api.followUser(userId),
-    onSuccess: () => {
+    onSuccess: (_, userId) => {
       // Invalidate polls to update isFollowing status
       queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
-      // Invalidate user profile if viewing
-      queryClient.invalidateQueries({ queryKey: ['user'] })
+      // Invalidate user profile to update isFollowing and stats
+      queryClient.invalidateQueries({ queryKey: userKeys.profile(userId) })
       // Invalidate following lists
       queryClient.invalidateQueries({ queryKey: followKeys.all })
     },
@@ -41,11 +42,11 @@ export function useUnfollowUser() {
 
   return useMutation({
     mutationFn: (userId: string) => api.unfollowUser(userId),
-    onSuccess: () => {
+    onSuccess: (_, userId) => {
       // Invalidate polls to update isFollowing status
       queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
-      // Invalidate user profile if viewing
-      queryClient.invalidateQueries({ queryKey: ['user'] })
+      // Invalidate user profile to update isFollowing and stats
+      queryClient.invalidateQueries({ queryKey: userKeys.profile(userId) })
       // Invalidate following lists
       queryClient.invalidateQueries({ queryKey: followKeys.all })
     },

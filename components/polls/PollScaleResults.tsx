@@ -39,37 +39,34 @@ export default function PollScaleResults({
     };
   };
 
-  const getMostPopularVotes = () => {
-    // Find the maximum vote count
-    if (options.length === 0) return [];
+  const getAverageVote = (): number | null => {
+    if (options.length === 0 || totalVotes === 0) return null;
 
-    const maxVoteCount = Math.max(...options.map(opt => opt.voteCount));
+    // Calculate weighted average
+    let sum = 0;
+    options.forEach(opt => {
+      const value = parseInt(opt.text.trim(), 10);
+      sum += value * opt.voteCount;
+    });
 
-    // If no votes yet, return empty array
-    if (maxVoteCount === 0) return [];
-
-    // Get all options with the maximum vote count
-    const mostVotedOptions = options
-      .filter(opt => opt.voteCount === maxVoteCount)
-      .map(opt => parseInt(opt.text.trim(), 10))
-      .sort((a, b) => a - b); // Sort numerically
-
-    return mostVotedOptions;
+    return Math.round((sum / totalVotes) * 10) / 10; // Round to 1 decimal
   };
 
   const range = getScaleRange();
-  const mostPopularValues = getMostPopularVotes();
-  const displayValue = mostPopularValues.length > 0
-    ? mostPopularValues.join(', ')
-    : '-';
+  const averageValue = getAverageVote();
+  const displayValue = averageValue !== null ? averageValue.toString() : '-';
 
   if (isLargeScale) {
     // Large scale results - show average and user's vote
+    const averagePosition = averageValue !== null
+      ? ((averageValue - range.min) / (range.max - range.min)) * 100
+      : 50;
+
     return (
       <View style={styles.sliderResultsContainer}>
         <View style={styles.sliderResultRow}>
           <View style={styles.sliderResultItem}>
-            <Text style={styles.sliderResultLabel}>Популярное</Text>
+            <Text style={styles.sliderResultLabel}>Среднее</Text>
             <Text style={styles.sliderResultValue}>{displayValue}</Text>
           </View>
           <View style={styles.sliderResultDivider} />
@@ -82,15 +79,14 @@ export default function PollScaleResults({
         </View>
         <View style={styles.sliderResultBar}>
           <View style={styles.sliderResultBarTrack}>
-            {mostPopularValues.map((value, index) => (
+            {averageValue !== null && (
               <View
-                key={index}
                 style={[
                   styles.sliderResultBarAverage,
-                  { left: `${((value - range.min) / (range.max - range.min)) * 100}%` },
+                  { left: `${averagePosition}%` },
                 ]}
               />
-            ))}
+            )}
           </View>
           <View style={styles.sliderResultBarLabels}>
             <Text style={styles.sliderMinMax}>{range.min}</Text>

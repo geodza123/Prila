@@ -12,39 +12,75 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { ImageEditor } from 'expo-dynamic-image-crop';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useCreatePoll } from '@/contexts/CreatePollContext';
 import { api } from '@/lib/api';
+
+interface CroppedImageData {
+  uri: string;
+  width: number;
+  height: number;
+}
 
 export default function UploadPhotoScreen() {
   const router = useRouter();
   const { pollData, setImageUri, setImageUrl } = useCreatePoll();
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadAborted, setUploadAborted] = useState(false);
+
+  // Image editor state
+  const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
+  const [isEditorVisible, setIsEditorVisible] = useState(false);
 
   const handleBack = () => {
     router.back();
   };
 
+  const handleCancelUpload = () => {
+    setUploadAborted(true);
+    setIsUploading(false);
+    setIsLoading(false);
+    setImageUri(null);
+    setImageUrl(null);
+  };
+
   const uploadImageToS3 = async (uri: string): Promise<string> => {
+    console.log('[Upload] Starting upload, uri:', uri);
     setIsUploading(true);
+    setUploadAborted(false);
     try {
-      // Upload via backend proxy (avoids CORS/network issues with direct S3 upload)
       const filename = `poll-${Date.now()}.jpg`;
+      console.log('[Upload] Calling api.uploadImageViaProxy...');
       const result = await api.uploadImageViaProxy(uri, filename);
+      console.log('[Upload] Success:', result);
+      if (uploadAborted) {
+        throw new Error('Upload cancelled');
+      }
       return result.publicUrl;
+    } catch (error) {
+      console.error('[Upload] Error:', error);
+      throw error;
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleImageSelected = async (imageUri: string) => {
-    setImageUri(imageUri);
+  /**
+   * Handle cropped image from editor
+   */
+  const handleEditingComplete = async (croppedData: CroppedImageData) => {
+    console.log('[Editor] Editing complete, croppedData:', croppedData);
+    setIsEditorVisible(false);
+    setSelectedImageUri(null);
 
     try {
-      // Upload to S3 immediately
-      const uploadedUrl = await uploadImageToS3(imageUri);
+      setImageUri(croppedData.uri);
+
+      // Upload to S3
+      const uploadedUrl = await uploadImageToS3(croppedData.uri);
       setImageUrl(uploadedUrl);
 
       // Navigate to poll details screen
@@ -55,9 +91,16 @@ export default function UploadPhotoScreen() {
     }
   };
 
+  /**
+   * Handle editor cancel
+   */
+  const handleEditingCancel = () => {
+    setIsEditorVisible(false);
+    setSelectedImageUri(null);
+  };
+
   const handlePickImage = async () => {
     try {
-      // Request permissions
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (status !== 'granted') {
@@ -70,18 +113,18 @@ export default function UploadPhotoScreen() {
 
       setIsLoading(true);
 
-      // Launch image picker
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [9, 16],
-        quality: 0.8,
+        allowsEditing: false,
+        quality: 1.0,
       });
 
       setIsLoading(false);
 
       if (!result.canceled && result.assets[0]) {
-        await handleImageSelected(result.assets[0].uri);
+        // Open image editor
+        setSelectedImageUri(result.assets[0].uri);
+        setIsEditorVisible(true);
       }
     } catch (error) {
       setIsLoading(false);
@@ -92,7 +135,6 @@ export default function UploadPhotoScreen() {
 
   const handleTakePhoto = async () => {
     try {
-      // Request permissions
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
 
       if (status !== 'granted') {
@@ -105,17 +147,17 @@ export default function UploadPhotoScreen() {
 
       setIsLoading(true);
 
-      // Launch camera
       const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [9, 16],
-        quality: 0.8,
+        allowsEditing: false,
+        quality: 1.0,
       });
 
       setIsLoading(false);
 
       if (!result.canceled && result.assets[0]) {
-        await handleImageSelected(result.assets[0].uri);
+        // Open image editor
+        setSelectedImageUri(result.assets[0].uri);
+        setIsEditorVisible(true);
       }
     } catch (error) {
       setIsLoading(false);
@@ -136,7 +178,6 @@ export default function UploadPhotoScreen() {
           style={styles.backButton}
           onPress={handleBack}
           activeOpacity={0.7}
-          disabled={isProcessing}
         >
           <IconSymbol size={24} name="chevron.left" color={BrandColors.white} />
         </TouchableOpacity>
@@ -160,6 +201,13 @@ export default function UploadPhotoScreen() {
               <View style={styles.uploadingOverlay}>
                 <ActivityIndicator size="large" color={BrandColors.white} />
                 <Text style={styles.uploadingText}>Загрузка...</Text>
+                <TouchableOpacity
+                  style={styles.cancelButton}
+                  onPress={handleCancelUpload}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.cancelButtonText}>Отмена</Text>
+                </TouchableOpacity>
               </View>
             )}
           </View>
@@ -204,6 +252,37 @@ export default function UploadPhotoScreen() {
           <Text style={styles.skipButtonText}>Пропустить</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Image Editor Modal */}
+      <ImageEditor
+        isVisible={isEditorVisible}
+        useModal={true}
+        imageUri={selectedImageUri}
+        onEditingComplete={handleEditingComplete}
+        onEditingCancel={handleEditingCancel}
+        editorOptions={{
+          backgroundColor: '#121212',
+          controlBar: {
+            position: 'bottom',
+            backgroundColor: '#1a1a1a',
+            cancelButton: {
+              color: '#ffffff',
+              text: 'Отмена',
+              iconName: 'x',
+            },
+            cropButton: {
+              color: '#8B5CF6',
+              text: 'Обрезать',
+              iconName: 'crop',
+            },
+            saveButton: {
+              color: '#8B5CF6',
+              text: 'Готово',
+              iconName: 'check',
+            },
+          },
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -299,6 +378,19 @@ const styles = StyleSheet.create({
   },
   uploadingText: {
     fontSize: 16,
+    color: BrandColors.white,
+    fontWeight: '600',
+  },
+  cancelButton: {
+    marginTop: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: BrandColors.white,
+  },
+  cancelButtonText: {
+    fontSize: 14,
     color: BrandColors.white,
     fontWeight: '600',
   },

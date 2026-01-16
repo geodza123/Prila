@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,9 @@ import {
   Dimensions,
   Share,
   Alert,
+  Pressable,
 } from 'react-native';
+import { ImageViewer } from './ImageViewer';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
@@ -50,6 +52,11 @@ export default function PollCard({
   const [localOptions, setLocalOptions] = useState(poll.options);
   const [showMenu, setShowMenu] = useState(false);
   const [sliderValue, setSliderValue] = useState(50);
+  const [showImageViewer, setShowImageViewer] = useState(false);
+
+  // Double tap detection
+  const lastTapRef = useRef<number>(0);
+  const DOUBLE_TAP_DELAY = 300; // ms
 
   const isOwnPoll = currentUserId ? poll.creatorId === currentUserId : false;
 
@@ -166,6 +173,18 @@ export default function PollCard({
 
   const backgroundImage = poll.imageUrl || poll.options[0]?.imageUrl || null;
 
+  // Double tap to open full-screen image viewer
+  const handleImageTap = useCallback(() => {
+    const now = Date.now();
+    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
+      // Double tap detected - open image viewer
+      if (backgroundImage) {
+        setShowImageViewer(true);
+      }
+    }
+    lastTapRef.current = now;
+  }, [backgroundImage]);
+
   const renderContent = () => (
     <>
       {/* Category Badge */}
@@ -256,18 +275,29 @@ export default function PollCard({
   return (
     <View style={styles.container}>
       {backgroundImage ? (
-        <ImageBackground source={{ uri: backgroundImage }} style={styles.backgroundImage} resizeMode="cover">
-          <LinearGradient
-            colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.85)']}
-            style={styles.gradient}
-          >
-            {renderContent()}
-          </LinearGradient>
-        </ImageBackground>
+        <Pressable onPress={handleImageTap} style={styles.backgroundImage}>
+          <ImageBackground source={{ uri: backgroundImage }} style={styles.backgroundImage} resizeMode="cover">
+            <LinearGradient
+              colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.85)']}
+              style={styles.gradient}
+            >
+              {renderContent()}
+            </LinearGradient>
+          </ImageBackground>
+        </Pressable>
       ) : (
         <View style={[styles.backgroundImage, styles.noImageBackground]}>
           <View style={styles.gradient}>{renderContent()}</View>
         </View>
+      )}
+
+      {/* Full-screen image viewer */}
+      {backgroundImage && (
+        <ImageViewer
+          images={[backgroundImage]}
+          visible={showImageViewer}
+          onClose={() => setShowImageViewer(false)}
+        />
       )}
     </View>
   );
