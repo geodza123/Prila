@@ -52,7 +52,7 @@
       "eas": {
         "projectId": "ac8d33b7-d1a5-4f92-965c-bc2e38535917"
       },
-      "apiUrl": "https://photovote.ru/api"
+      "apiUrl": "https://api.photovote.ru"
     }
   }
 }
