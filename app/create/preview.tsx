@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,6 @@ import { useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import PollPreview from '@/components/PollPreview';
-import SuccessModal from '@/components/SuccessModal';
 import { BrandColors } from '@/constants/theme';
 import { useCreatePoll } from '@/contexts/CreatePollContext';
 import { api } from '@/lib/api';
@@ -25,7 +24,6 @@ export default function PreviewScreen() {
   const queryClient = useQueryClient();
   const { pollData, resetPollData } = useCreatePoll();
   const { refreshUser } = useAuth();
-  const [showSuccess, setShowSuccess] = useState(false);
 
   // Create poll mutation
   const createPollMutation = useMutation({
@@ -65,15 +63,9 @@ export default function PreviewScreen() {
       // Refresh user to update XP
       refreshUser();
 
-      // Show success modal
-      setShowSuccess(true);
-
-      // Auto-close modal after 2.5 seconds and navigate to feed
-      setTimeout(() => {
-        setShowSuccess(false);
-        resetPollData();
-        router.replace('/(tabs)');
-      }, 2500);
+      // Reset poll data and navigate to feed
+      resetPollData();
+      router.replace('/(tabs)');
     },
     onError: (error: Error) => {
       Alert.alert(
@@ -165,8 +157,6 @@ export default function PreviewScreen() {
         </View>
       </SafeAreaView>
 
-      {/* Success Modal */}
-      <SuccessModal visible={showSuccess} />
     </View>
   );
 }
