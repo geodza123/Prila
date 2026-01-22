@@ -13,7 +13,10 @@
       "bundleIdentifier": "com.kertpolir.photowite",
       "buildNumber": "1.0.0",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
       }
     },
     "android": {
@@ -52,7 +55,7 @@
       "eas": {
         "projectId": "ac8d33b7-d1a5-4f92-965c-bc2e38535917"
       },
-      "apiUrl": "https://api.photovote.ru"
+      "apiUrl": "http://95.81.97.211:3001/api"
     }
   }
 }
