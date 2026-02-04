@@ -187,7 +187,7 @@ export default function UploadPhotoScreen() {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: false,
-        quality: 1.0,
+        quality: 0.7,
       });
 
       setIsLoading(false);
@@ -220,7 +220,7 @@ export default function UploadPhotoScreen() {
 
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: false,
-        quality: 1.0,
+        quality: 0.7,
       });
 
       setIsLoading(false);

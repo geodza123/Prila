@@ -6,7 +6,12 @@
       "Bash(git fetch:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(eas build:*)"
+      "Bash(eas build:*)",
+      "Bash(docker logs:*)",
+      "Bash(docker system:*)",
+      "Bash(du:*)",
+      "Bash(ls:*)",
+      "Bash(xargs rm -rf)"
     ]
   }
 }
