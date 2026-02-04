@@ -19,4 +19,7 @@ export default async function profileRoutes(app: FastifyInstance) {
 
   // GET /profile/rank - Get user's rank
   app.get('/rank', profileController.getRank.bind(profileController))
+
+  // DELETE /profile - Delete account
+  app.delete('/', profileController.deleteAccount.bind(profileController))
 }

@@ -1,23 +1,23 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-  RefreshControl,
-  Image,
-  Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import EmptyState from '@/components/EmptyState';
 import { BrandColors } from '@/constants/theme';
-import { useMyPolls, useDeletePoll } from '@/hooks/usePolls';
+import { useDeletePoll, useMyPolls } from '@/hooks/usePolls';
 import { Poll } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface PollCardProps {
   poll: Poll;
@@ -90,7 +90,7 @@ export default function MyPollsScreen() {
   const deleteMutation = useDeletePoll();
 
   const handlePollPress = (id: string) => {
-    router.push(`/poll/${id}` as any);
+    router.push(`/poll/${id}?returnTo=my-polls` as any);
   };
 
   const handleCreatePress = () => {

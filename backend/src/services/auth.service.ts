@@ -1,8 +1,11 @@
-import { prisma } from '../lib/prisma'
-import { signToken } from '../lib/jwt'
 import bcrypt from 'bcrypt'
+import crypto from 'crypto'
+import { signToken } from '../lib/jwt'
+import { prisma } from '../lib/prisma'
+import { emailService } from './email.service'
 
 const SALT_ROUNDS = 10
+const RESET_TOKEN_EXPIRY_HOURS = 1
 
 export class AuthService {
   /**
@@ -101,6 +104,100 @@ export class AuthService {
         createdAt: true
       }
     })
+  }
+
+  /**
+   * Request password reset - Generate token and send email
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    // Find user by email
+    const user = await prisma.user.findUnique({ where: { email } })
+
+    // Always return success even if user doesn't exist (security: don't leak user existence)
+    if (!user) {
+      console.log(`Password reset requested for non-existent email: ${email}`)
+      return
+    }
+
+    // Generate secure random token
+    const token = crypto.randomBytes(32).toString('hex')
+
+    // Calculate expiry time (1 hour from now)
+    const expiresAt = new Date()
+    expiresAt.setHours(expiresAt.getHours() + RESET_TOKEN_EXPIRY_HOURS)
+
+    // Delete any existing reset tokens for this user
+    await prisma.passwordResetToken.deleteMany({
+      where: { userId: user.id }
+    })
+
+    // Create new reset token
+    await prisma.passwordResetToken.create({
+      data: {
+        token,
+        userId: user.id,
+        expiresAt
+      }
+    })
+
+    // Send email with reset link
+    await emailService.sendPasswordResetEmail(email, token)
+
+    console.log(`Password reset token created for user ${user.id}`)
+  }
+
+  /**
+   * Reset password using token
+   */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    // Find valid reset token
+    const resetToken = await prisma.passwordResetToken.findUnique({
+      where: { token },
+      include: { user: true }
+    })
+
+    if (!resetToken) {
+      throw new Error('Invalid or expired reset token')
+    }
+
+    // Check if token has expired
+    if (new Date() > resetToken.expiresAt) {
+      // Delete expired token
+      await prisma.passwordResetToken.delete({ where: { id: resetToken.id } })
+      throw new Error('Reset token has expired')
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, SALT_ROUNDS)
+
+    // Update user password
+    await prisma.user.update({
+      where: { id: resetToken.userId },
+      data: { password: hashedPassword }
+    })
+
+    // Delete used reset token
+    await prisma.passwordResetToken.delete({ where: { id: resetToken.id } })
+
+    console.log(`Password reset successful for user ${resetToken.userId}`)
+  }
+
+  /**
+   * Delete user account and all related data
+   */
+  async deleteAccount(userId: string): Promise<void> {
+    // Verify user exists
+    const user = await prisma.user.findUnique({ where: { id: userId } })
+    if (!user) {
+      throw new Error('User not found')
+    }
+
+    // Delete user (cascade will handle related data)
+    // Thanks to onDelete: Cascade in schema, this will automatically delete:
+    // - Polls, Votes, Favorites, Follows, PasswordResetTokens
+    await prisma.user.delete({ where: { id: userId } })
+
+    console.log(`User account deleted: ${userId}`)
   }
 }
 

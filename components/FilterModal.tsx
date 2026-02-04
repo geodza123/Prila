@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
-import { BlurView } from 'expo-blur';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
+import { BlurView } from 'expo-blur';
+import React, { useState } from 'react';
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 interface FilterModalProps {
   visible: boolean;
@@ -20,7 +20,6 @@ interface FilterModalProps {
 export interface FilterOptions {
   sort: 'popular' | 'new' | 'trending';
   category: string | null;
-  status: 'active' | 'completed' | 'all';
   officialOnly: boolean;
 }
 
@@ -39,18 +38,16 @@ const CATEGORIES = [
 export default function FilterModal({ visible, onClose, onApply }: FilterModalProps) {
   const [sort, setSort] = useState<'popular' | 'new' | 'trending'>('popular');
   const [category, setCategory] = useState<string | null>(null);
-  const [status, setStatus] = useState<'active' | 'completed' | 'all'>('all');
   const [officialOnly, setOfficialOnly] = useState(false);
 
   const handleApply = () => {
-    onApply({ sort, category, status, officialOnly });
+    onApply({ sort, category, officialOnly });
     onClose();
   };
 
   const handleReset = () => {
     setSort('popular');
     setCategory(null);
-    setStatus('all');
     setOfficialOnly(false);
   };
 
@@ -114,7 +111,7 @@ export default function FilterModal({ visible, onClose, onApply }: FilterModalPr
                     style={[
                       styles.categoryOption,
                       (category === cat.id || (cat.id === 'all' && !category)) &&
-                        styles.categoryOptionActive,
+                      styles.categoryOptionActive,
                     ]}
                     onPress={() => setCategory(cat.id === 'all' ? null : cat.id)}
                     activeOpacity={0.7}
@@ -123,49 +120,13 @@ export default function FilterModal({ visible, onClose, onApply }: FilterModalPr
                       style={[
                         styles.categoryText,
                         (category === cat.id || (cat.id === 'all' && !category)) &&
-                          styles.categoryTextActive,
+                        styles.categoryTextActive,
                       ]}
                     >
                       {cat.name}
                     </Text>
                   </TouchableOpacity>
                 ))}
-              </View>
-            </View>
-
-            {/* Статус */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Статус опросов</Text>
-              <View style={styles.optionsRow}>
-                <TouchableOpacity
-                  style={[styles.option, status === 'all' && styles.optionActive]}
-                  onPress={() => setStatus('all')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.optionText, status === 'all' && styles.optionTextActive]}>
-                    Все
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.option, status === 'active' && styles.optionActive]}
-                  onPress={() => setStatus('active')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.optionText, status === 'active' && styles.optionTextActive]}>
-                    Активные
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.option, status === 'completed' && styles.optionActive]}
-                  onPress={() => setStatus('completed')}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[styles.optionText, status === 'completed' && styles.optionTextActive]}
-                  >
-                    Завершенные
-                  </Text>
-                </TouchableOpacity>
               </View>
             </View>
 

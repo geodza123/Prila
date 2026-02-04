@@ -30,7 +30,25 @@ model User {
   followers Follow[] @relation("following") // Users who follow this user
   following Follow[] @relation("follower")  // Users this user follows
 
+  // Password reset tokens
+  passwordResetTokens PasswordResetToken[]
+
   @@map("users")
+}
+
+// Password Reset Token model
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("password_reset_tokens")
 }
 
 // Poll model

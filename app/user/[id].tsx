@@ -1,23 +1,22 @@
+import { BrandColors } from '@/constants/theme';
+import { useAuth } from '@/contexts/AuthContext';
+import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
+import { useUserPolls, useUserProfile } from '@/hooks/useUsers';
+import { Poll } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Image,
   ActivityIndicator,
-  FlatList,
   Dimensions,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { BrandColors } from '@/constants/theme';
-import { useUserProfile, useUserPolls } from '@/hooks/useUsers';
-import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
-import { useAuth } from '@/contexts/AuthContext';
-import { Poll } from '@/lib/apiTypes';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -60,7 +59,7 @@ export default function UserProfileScreen() {
   const renderPollItem = ({ item }: { item: Poll }) => (
     <TouchableOpacity
       style={styles.pollCard}
-      onPress={() => router.push(`/poll/${item.id}`)}
+      onPress={() => router.push(`/poll/${item.id}?returnTo=user-profile&userId=${id}`)}
       activeOpacity={0.7}
     >
       {item.imageUrl && (

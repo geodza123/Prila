@@ -62,6 +62,8 @@ export interface ProfileStats {
   pollsCreated: number
   votesGiven: number
   votesReceived: number
+  followers: number
+  following: number
 }
 
 export interface Profile extends User {

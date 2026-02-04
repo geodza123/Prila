@@ -1,28 +1,27 @@
-import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 import Constants from 'expo-constants'
 import {
-  RegisterRequest,
-  RegisterResponse,
-  LoginRequest,
-  LoginResponse,
-  User,
-  Poll,
-  PollFilters,
-  CreatePollRequest,
-  VoteRequest,
-  VoteResponse,
-  Vote,
-  Profile,
-  LeaderboardEntry,
-  UpdateProfileRequest,
-  PresignedUrlRequest,
-  PresignedUrlResponse,
   ApiError,
-  UserProfile,
-  FollowUser,
+  CreatePollRequest,
   FollowersResponse,
   FollowingResponse,
+  LeaderboardEntry,
+  LoginRequest,
+  LoginResponse,
+  Poll,
+  PollFilters,
+  PresignedUrlRequest,
+  PresignedUrlResponse,
+  Profile,
+  RegisterRequest,
+  RegisterResponse,
+  UpdateProfileRequest,
+  User,
+  UserProfile,
+  Vote,
+  VoteRequest,
+  VoteResponse
 } from './apiTypes'
 
 // Get API URL from environment

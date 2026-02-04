@@ -1,22 +1,23 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
-import { ImageEditor } from 'expo-dynamic-image-crop';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useCreatePoll } from '@/contexts/CreatePollContext';
 import { api } from '@/lib/api';
+import { ImageEditor } from 'expo-dynamic-image-crop';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface CroppedImageData {
   uri: string;
@@ -30,21 +31,66 @@ export default function UploadPhotoScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadAborted, setUploadAborted] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  // Debounce state to prevent double-clicks
+  const [lastClickTime, setLastClickTime] = useState(0);
+  const DEBOUNCE_TIME = 1000; // 1 second
 
   // Image editor state
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [isEditorVisible, setIsEditorVisible] = useState(false);
+  const [imageDimensions, setImageDimensions] = useState<{ width: number, height: number } | null>(null);
 
   const handleBack = () => {
-    router.back();
+    if (isUploading) {
+      Alert.alert(
+        'Прервать загрузку?',
+        'Фото еще загружается. Вы уверены, что хотите прервать?',
+        [
+          { text: 'Продолжить загрузку', style: 'cancel' },
+          {
+            text: 'Прервать',
+            style: 'destructive',
+            onPress: () => {
+              handleCancelUpload();
+              router.back();
+            },
+          },
+        ]
+      );
+    } else {
+      router.back();
+    }
   };
 
   const handleCancelUpload = () => {
     setUploadAborted(true);
     setIsUploading(false);
     setIsLoading(false);
+    setUploadError(null);
     setImageUri(null);
     setImageUrl(null);
+  };
+
+  /**
+   * Compress image to reduce file size before upload
+   */
+  const compressImage = async (uri: string): Promise<string> => {
+    try {
+      console.log('[Compression] Starting compression for:', uri);
+      const manipResult = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: 1200 } }], // Max width 1200px, maintains aspect ratio
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      console.log('[Compression] Compressed image:', manipResult.uri);
+      return manipResult.uri;
+    } catch (error) {
+      console.error('[Compression] Error:', error);
+      // Return original URI if compression fails
+      return uri;
+    }
   };
 
   const uploadImageToS3 = async (uri: string): Promise<string> => {
@@ -75,19 +121,44 @@ export default function UploadPhotoScreen() {
     console.log('[Editor] Editing complete, croppedData:', croppedData);
     setIsEditorVisible(false);
     setSelectedImageUri(null);
+    setUploadError(null);
+
+    // Store image dimensions for aspect ratio
+    setImageDimensions({ width: croppedData.width, height: croppedData.height });
 
     try {
-      setImageUri(croppedData.uri);
+      // Compress image before upload
+      const compressedUri = await compressImage(croppedData.uri);
+      setImageUri(compressedUri);
 
       // Upload to S3
-      const uploadedUrl = await uploadImageToS3(croppedData.uri);
+      const uploadedUrl = await uploadImageToS3(compressedUri);
       setImageUrl(uploadedUrl);
 
       // Navigate to poll details screen
       router.push('/create/poll-details');
     } catch (error) {
       console.error('Error uploading image:', error);
-      Alert.alert('Ошибка', 'Не удалось загрузить фото. Попробуйте снова.');
+      const errorMessage = error instanceof Error ? error.message : 'Не удалось загрузить фото';
+      setUploadError(errorMessage);
+      // Don't navigate - stay on page to allow retry
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleRetryUpload = async () => {
+    if (!pollData.imageUri) return;
+
+    setUploadError(null);
+    try {
+      const uploadedUrl = await uploadImageToS3(pollData.imageUri);
+      setImageUrl(uploadedUrl);
+      router.push('/create/poll-details');
+    } catch (error) {
+      console.error('Error retrying upload:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Не удалось загрузить фото';
+      setUploadError(errorMessage);
     }
   };
 
@@ -166,6 +237,48 @@ export default function UploadPhotoScreen() {
     }
   };
 
+  // Debounced wrappers
+  const handlePickImageDebounced = async () => {
+    const now = Date.now();
+    if (now - lastClickTime < DEBOUNCE_TIME) {
+      console.log('[Debounce] Ignoring rapid click on gallery');
+      return;
+    }
+    setLastClickTime(now);
+    await handlePickImage();
+  };
+
+  const handleTakePhotoDebounced = async () => {
+    const now = Date.now();
+    if (now - lastClickTime < DEBOUNCE_TIME) {
+      console.log('[Debounce] Ignoring rapid click on camera');
+      return;
+    }
+    setLastClickTime(now);
+    await handleTakePhoto();
+  };
+
+  // Calculate dynamic image style based on aspect ratio
+  const getImageStyle = () => {
+    if (!imageDimensions) return styles.previewImage;
+
+    const containerWidth = 400; // Approximate container width
+    const aspectRatio = imageDimensions.width / imageDimensions.height;
+    const maxHeight = 400;
+    const minHeight = 200;
+
+    // Calculate height maintaining aspect ratio
+    let calculatedHeight = containerWidth / aspectRatio;
+    calculatedHeight = Math.max(minHeight, Math.min(maxHeight, calculatedHeight));
+
+    return {
+      height: calculatedHeight,
+      borderRadius: 16,
+      alignSelf: 'center' as const,
+      aspectRatio: aspectRatio,
+    };
+  };
+
   const isProcessing = isLoading || isUploading;
 
   return (
@@ -196,7 +309,11 @@ export default function UploadPhotoScreen() {
         {/* Preview or Dropzone */}
         {pollData.imageUri ? (
           <View style={styles.previewContainer}>
-            <Image source={{ uri: pollData.imageUri }} style={styles.previewImage} />
+            <Image
+              source={{ uri: pollData.imageUri }}
+              style={getImageStyle()}
+              resizeMode="contain"
+            />
             {isUploading && (
               <View style={styles.uploadingOverlay}>
                 <ActivityIndicator size="large" color={BrandColors.white} />
@@ -210,11 +327,33 @@ export default function UploadPhotoScreen() {
                 </TouchableOpacity>
               </View>
             )}
+            {!isUploading && (
+              <View style={styles.previewActions}>
+                <TouchableOpacity
+                  style={[styles.replaceButton, styles.replaceGalleryButton, isProcessing && styles.buttonDisabled]}
+                  onPress={handlePickImageDebounced}
+                  activeOpacity={0.8}
+                  disabled={isProcessing}
+                >
+                  <IconSymbol size={20} name="photo" color={BrandColors.white} />
+                  <Text style={styles.replaceButtonText}>Выбрать другое</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.replaceButton, styles.replaceCameraButton, isProcessing && styles.buttonDisabled]}
+                  onPress={handleTakePhotoDebounced}
+                  activeOpacity={0.8}
+                  disabled={isProcessing}
+                >
+                  <IconSymbol size={20} name="camera" color={BrandColors.white} />
+                  <Text style={styles.replaceButtonText}>Снять фото</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         ) : (
           <TouchableOpacity
             style={styles.dropzone}
-            onPress={handlePickImage}
+            onPress={handlePickImageDebounced}
             activeOpacity={0.8}
             disabled={isProcessing}
           >
@@ -222,7 +361,7 @@ export default function UploadPhotoScreen() {
               {isLoading ? (
                 <ActivityIndicator size="large" color={BrandColors.gray} />
               ) : (
-                <IconSymbol size={48} name="cloud.upload" color={BrandColors.gray} />
+                <IconSymbol size={48} name="icloud.and.arrow.up" color={BrandColors.gray} />
               )}
               <Text style={styles.dropzoneText}>
                 {isLoading ? 'Загрузка...' : 'Нажмите, чтобы загрузить фото'}
@@ -231,16 +370,37 @@ export default function UploadPhotoScreen() {
           </TouchableOpacity>
         )}
 
-        {/* Camera Button */}
-        <TouchableOpacity
-          style={[styles.cameraButton, isProcessing && styles.buttonDisabled]}
-          onPress={handleTakePhoto}
-          activeOpacity={0.8}
-          disabled={isProcessing}
-        >
-          <IconSymbol size={24} name="camera" color={BrandColors.primary} />
-          <Text style={styles.cameraButtonText}>Сделать снимок</Text>
-        </TouchableOpacity>
+        {/* Error Message with Retry */}
+        {uploadError && (
+          <View style={styles.errorContainer}>
+            <View style={styles.errorContent}>
+              <IconSymbol size={20} name="exclamationmark.triangle.fill" color={BrandColors.error} />
+              <Text style={styles.errorText}>{uploadError}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={handleRetryUpload}
+              activeOpacity={0.8}
+              disabled={isUploading}
+            >
+              <IconSymbol size={16} name="arrow.clockwise" color={BrandColors.white} />
+              <Text style={styles.retryButtonText}>Повторить</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Camera Button - only show when no image selected */}
+        {!pollData.imageUri && (
+          <TouchableOpacity
+            style={[styles.cameraButton, isProcessing && styles.buttonDisabled]}
+            onPress={handleTakePhotoDebounced}
+            activeOpacity={0.8}
+            disabled={isProcessing}
+          >
+            <IconSymbol size={24} name="camera" color={BrandColors.primary} />
+            <Text style={styles.cameraButtonText}>Сделать снимок</Text>
+          </TouchableOpacity>
+        )}
 
         {/* Skip Button */}
         <TouchableOpacity
@@ -424,5 +584,68 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: BrandColors.gray,
+  },
+  previewActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+  },
+  replaceButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+  },
+  replaceGalleryButton: {
+    backgroundColor: BrandColors.primary,
+  },
+  replaceCameraButton: {
+    backgroundColor: 'rgba(139, 92, 246, 0.3)',
+    borderWidth: 1,
+    borderColor: BrandColors.primary,
+  },
+  replaceButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: BrandColors.white,
+  },
+  errorContainer: {
+    marginTop: 16,
+    padding: 16,
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.3)',
+  },
+  errorContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 14,
+    color: BrandColors.error,
+    lineHeight: 20,
+  },
+  retryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    backgroundColor: BrandColors.primary,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: BrandColors.white,
   },
 });

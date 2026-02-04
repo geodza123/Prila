@@ -1,18 +1,18 @@
+import { BrandColors } from '@/constants/theme'
+import { useAuth } from '@/contexts/AuthContext'
+import { router } from 'expo-router'
 import React, { useState } from 'react'
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  Alert,
+  View,
 } from 'react-native'
-import { router } from 'expo-router'
-import { useAuth } from '@/contexts/AuthContext'
-import { BrandColors } from '@/constants/theme'
 
 export default function LoginScreen() {
   const { login } = useAuth()
@@ -91,6 +91,13 @@ export default function LoginScreen() {
             autoCapitalize="none"
             editable={!isLoading}
           />
+
+          <TouchableOpacity
+            style={styles.forgotPasswordLink}
+            onPress={() => router.push('/auth/forgot-password')}
+          >
+            <Text style={styles.forgotPasswordText}>Забыли пароль?</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.button, !isFormValid() && styles.buttonDisabled]}
@@ -186,6 +193,15 @@ const styles = StyleSheet.create({
     color: BrandColors.gray,
   },
   linkText: {
+    color: BrandColors.primary,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  forgotPasswordLink: {
+    alignSelf: 'flex-end',
+    marginBottom: 20,
+  },
+  forgotPasswordText: {
     color: BrandColors.primary,
     fontSize: 14,
     fontWeight: '500',

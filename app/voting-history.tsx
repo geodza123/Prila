@@ -1,13 +1,13 @@
-import React from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { Vote } from '@/lib/apiTypes';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React from 'react';
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface VotingHistoryCardProps {
   vote: Vote;
@@ -49,13 +49,13 @@ function VotingHistoryCard({ vote, onPress }: VotingHistoryCardProps) {
         </Text>
         <View style={styles.choiceContainer}>
           <Text style={styles.choiceLabel}>Ваш выбор:</Text>
-          <Text style={styles.choiceValue}>{option.text}</Text>
+          <Text style={styles.choiceValue}>{option?.text || 'N/A'}</Text>
         </View>
         {winnerOption && (
           <View style={styles.resultContainer}>
             <Text style={styles.resultLabel}>Лидирует:</Text>
             <Text style={styles.resultValue}>
-              {winnerPercentage}% за "{winnerOption.text}"
+              {winnerPercentage}% за "{winnerOption?.text || 'Неизвестно'}"
             </Text>
           </View>
         )}
@@ -102,7 +102,7 @@ export default function VotingHistoryScreen() {
   };
 
   const handleCardPress = (id: string) => {
-    router.push(`/poll/${id}`);
+    router.push(`/poll/${id}?returnTo=voting-history`);
   };
 
   const handleGoToFeed = () => {

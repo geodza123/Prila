@@ -1,21 +1,21 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-  RefreshControl,
-  Image,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
 import { useFavorites, useRemoveFavorite } from '@/hooks/usePolls';
 import { Poll } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface FavoriteCardProps {
   poll: Poll;
@@ -89,7 +89,7 @@ export default function FavoritesScreen() {
   const removeFavoriteMutation = useRemoveFavorite();
 
   const handlePollPress = (id: string) => {
-    router.push(`/poll/${id}` as any);
+    router.push(`/poll/${id}?returnTo=favorites` as any);
   };
 
   const handleRemoveFavorite = (pollId: string) => {

@@ -18,7 +18,9 @@ export class ProfileService {
           select: {
             polls: true,
             votes: true,
-            favorites: true
+            favorites: true,
+            followers: true,
+            following: true
           }
         }
       }
@@ -43,7 +45,9 @@ export class ProfileService {
         pollsCreated: user._count.polls,
         votesGiven: user._count.votes,
         votesReceived: receivedVotes,
-        favorites: user._count.favorites
+        favorites: user._count.favorites,
+        followers: user._count.followers,
+        following: user._count.following
       }
     }
   }
@@ -160,5 +164,15 @@ export class ProfileService {
       default:
         return null
     }
+  }
+
+  /**
+   * Delete user account
+   * Delegates to AuthService for actual deletion
+   */
+  async deleteAccount(userId: string): Promise<void> {
+    const { AuthService } = await import('./auth.service')
+    const authService = new AuthService()
+    await authService.deleteAccount(userId)
   }
 }

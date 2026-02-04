@@ -1,26 +1,26 @@
+import { BrandColors } from '@/constants/theme';
+import { useAuth } from '@/contexts/AuthContext';
+import { useAddFavorite, usePoll, useRemoveFavorite, useVote } from '@/hooks/usePolls';
+import { PollOption } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useCallback } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Image,
-  TouchableOpacity,
   ActivityIndicator,
-  Share,
   Alert,
+  Image,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { BrandColors } from '@/constants/theme';
-import { usePoll, useVote, useAddFavorite, useRemoveFavorite } from '@/hooks/usePolls';
-import { useAuth } from '@/contexts/AuthContext';
-import { PollOption } from '@/lib/apiTypes';
 
 export default function PollDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, returnTo, userId } = useLocalSearchParams<{ id: string; returnTo?: string; userId?: string }>();
   const router = useRouter();
   const { refreshUser } = useAuth();
 
@@ -30,7 +30,31 @@ export default function PollDetailScreen() {
   const removeFavoriteMutation = useRemoveFavorite();
 
   const handleBack = () => {
-    router.back();
+    // Handle navigation based on returnTo parameter
+    if (returnTo) {
+      switch (returnTo) {
+        case 'favorites':
+          router.replace('/(tabs)/favorites' as any);
+          break;
+        case 'my-polls':
+          router.replace('/(tabs)/my-polls' as any);
+          break;
+        case 'voting-history':
+          router.replace('/voting-history');
+          break;
+        case 'user-profile':
+          if (userId) {
+            router.replace(`/user/${userId}` as any);
+          } else {
+            router.back();
+          }
+          break;
+        default:
+          router.back();
+      }
+    } else {
+      router.back();
+    }
   };
 
   const handleVote = useCallback((optionId: string) => {

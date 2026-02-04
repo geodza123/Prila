@@ -15,6 +15,12 @@ export default async function authRoutes(app: FastifyInstance) {
   app.get('/me', {
     preHandler: authMiddleware
   }, authController.getMe.bind(authController))
+
+  // POST /auth/forgot-password - Request password reset
+  app.post('/forgot-password', authController.forgotPassword.bind(authController))
+
+  // POST /auth/reset-password - Reset password with token
+  app.post('/reset-password', authController.resetPassword.bind(authController))
 }
 
 /* ==========================================================================

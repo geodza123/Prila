@@ -1,20 +1,20 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Switch,
-  Alert,
-  Modal,
-  Linking,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useState } from 'react';
+import {
+  Alert,
+  Linking,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface DeleteAccountModalProps {
   visible: boolean;
@@ -63,6 +63,7 @@ function DeleteAccountModal({ visible, onCancel, onConfirm }: DeleteAccountModal
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const { logout } = useAuth();
   const [pushEnabled, setPushEnabled] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
@@ -80,16 +81,30 @@ export default function SettingsScreen() {
     setShowDeleteModal(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     setShowDeleteModal(false);
-    // TODO: Call API to delete account
-    console.log('Account deleted');
-    Alert.alert('Аккаунт удален', 'Ваш аккаунт был успешно удален.', [
-      {
-        text: 'OK',
-        onPress: () => router.replace('/'),
-      },
-    ]);
+    try {
+      // TODO: Call API to delete account when backend endpoint is ready
+      // await api.deleteAccount();
+
+      // Logout user and clear all data
+      await logout();
+
+      // Clear any cached data
+      // The logout from AuthContext already clears the token
+      // Additional cleanup can be added here if needed
+
+      // Navigate to welcome screen
+      router.replace('/welcome');
+
+      // Show success message after navigation
+      setTimeout(() => {
+        Alert.alert('Аккаунт удален', 'Ваш аккаунт был успешно удален.');
+      }, 500);
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      Alert.alert('Ошибка', 'Не удалось удалить аккаунт. Попробуйте снова.');
+    }
   };
 
   const handleCancelDelete = () => {

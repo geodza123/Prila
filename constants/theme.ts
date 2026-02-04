@@ -36,6 +36,7 @@ export const BrandColors = {
   black: '#000000',
   gray: '#666666', // Для юридического текста
   grayLight: '#999999',
+  error: '#EF4444', // Error red color
 };
 
 export const Fonts = Platform.select({

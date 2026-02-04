@@ -92,6 +92,47 @@ export class VotesService {
       orderBy: { createdAt: 'desc' }
     })
 
-    return votes
+    // Transform the data to match frontend expectations
+    return votes.map(vote => ({
+      id: vote.id,
+      userId: vote.userId,
+      pollId: vote.pollId,
+      optionId: vote.optionId,
+      createdAt: vote.createdAt.toISOString(),
+      option: {
+        id: vote.option.id,
+        pollId: vote.option.pollId,
+        text: vote.option.text,
+        imageUrl: vote.option.imageUrl,
+        order: vote.option.order,
+        voteCount: vote.option.votesCount // Map votesCount to voteCount
+      },
+      poll: {
+        id: vote.poll.id,
+        title: vote.poll.title,
+        category: vote.poll.category,
+        imageUrl: vote.poll.imageUrl,
+        creatorId: vote.poll.userId,
+        isOfficial: vote.poll.isOfficial,
+        status: vote.poll.status as 'active' | 'ended',
+        endsAt: vote.poll.endsAt?.toISOString() || null,
+        createdAt: vote.poll.createdAt.toISOString(),
+        totalVotes: vote.poll._count.votes,
+        favoritesCount: 0,
+        creator: {
+          id: vote.poll.user.id,
+          username: vote.poll.user.username,
+          avatar: vote.poll.user.avatar
+        },
+        options: vote.poll.options.map(opt => ({
+          id: opt.id,
+          pollId: opt.pollId,
+          text: opt.text,
+          imageUrl: opt.imageUrl,
+          order: opt.order,
+          voteCount: opt.votesCount // Map votesCount to voteCount
+        }))
+      }
+    }))
   }
 }

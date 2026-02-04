@@ -1,15 +1,24 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { api } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React from 'react';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
+
+  // Fetch profile with statistics
+  const { data: profileData, isLoading: profileLoading } = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => api.getProfile(),
+    enabled: !!user, // Only fetch if user is logged in
+  });
 
   // Calculate XP for next level (level 1 starts at 0 XP, level 2 at 100 XP, etc.)
   const currentXP = user?.xp || 0;
@@ -19,6 +28,15 @@ export default function ProfileScreen() {
   const xpInCurrentLevel = currentXP - xpForCurrentLevel;
   const xpNeededForNextLevel = xpForNextLevel - xpForCurrentLevel; // Always 100
   const xpPercentage = xpNeededForNextLevel > 0 ? (xpInCurrentLevel / xpNeededForNextLevel) * 100 : 0;
+
+  // Get stats from profile data
+  const stats = profileData?.stats || {
+    pollsCreated: 0,
+    votesGiven: 0,
+    votesReceived: 0,
+    followers: 0,
+    following: 0,
+  };
 
   const handleVotingHistory = () => {
     router.push('/voting-history');
@@ -97,18 +115,51 @@ export default function ProfileScreen() {
           </Text>
         </View>
 
+        {/* Followers/Following */}
+        <View style={styles.followSection}>
+          <TouchableOpacity
+            style={styles.followCard}
+            onPress={() => router.push('/followers' as any)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.followCount}>{stats.followers || 0}</Text>
+            <Text style={styles.followLabel}>Подписчики</Text>
+          </TouchableOpacity>
+          <View style={styles.followDivider} />
+          <TouchableOpacity
+            style={styles.followCard}
+            onPress={() => router.push('/following' as any)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.followCount}>{stats.following || 0}</Text>
+            <Text style={styles.followLabel}>Подписки</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Statistics */}
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>0</Text>
+            {profileLoading ? (
+              <ActivityIndicator size="small" color={BrandColors.primary} />
+            ) : (
+              <Text style={styles.statValue}>{stats.pollsCreated}</Text>
+            )}
             <Text style={styles.statLabel}>Создано опросов</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>0</Text>
+            {profileLoading ? (
+              <ActivityIndicator size="small" color={BrandColors.primary} />
+            ) : (
+              <Text style={styles.statValue}>{stats.votesReceived}</Text>
+            )}
             <Text style={styles.statLabel}>Получено голосов</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>0</Text>
+            {profileLoading ? (
+              <ActivityIndicator size="small" color={BrandColors.primary} />
+            ) : (
+              <Text style={styles.statValue}>{stats.votesGiven}</Text>
+            )}
             <Text style={styles.statLabel}>Отдано голосов</Text>
           </View>
         </View>
@@ -251,6 +302,36 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: BrandColors.gray,
     textAlign: 'center',
+  },
+  followSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 32,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  followCard: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  followCount: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: BrandColors.white,
+    marginBottom: 4,
+  },
+  followLabel: {
+    fontSize: 13,
+    color: BrandColors.gray,
+  },
+  followDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    marginHorizontal: 16,
   },
   statsContainer: {
     flexDirection: 'row',

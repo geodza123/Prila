@@ -1,6 +1,15 @@
-import { FastifyRequest, FastifyReply } from 'fastify'
+import { FastifyReply, FastifyRequest } from 'fastify'
 import { AuthService } from '../services/auth.service'
-import { RegisterRequest, LoginRequest } from '../types'
+import { LoginRequest, RegisterRequest } from '../types'
+
+interface ForgotPasswordRequest {
+  email: string
+}
+
+interface ResetPasswordRequest {
+  token: string
+  newPassword: string
+}
 
 const authService = new AuthService()
 
@@ -120,6 +129,89 @@ export class AuthController {
       return reply.code(500).send({
         error: 'Internal Server Error',
         message: 'Failed to get user info'
+      })
+    }
+  }
+
+  /**
+   * POST /auth/forgot-password - Request password reset
+   */
+  async forgotPassword(
+    request: FastifyRequest<{ Body: ForgotPasswordRequest }>,
+    reply: FastifyReply
+  ) {
+    try {
+      const { email } = request.body
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!email || !emailRegex.test(email)) {
+        return reply.code(400).send({
+          error: 'Bad Request',
+          message: 'Invalid email format'
+        })
+      }
+
+      await authService.requestPasswordReset(email)
+
+      // Always return success (security: don't reveal if email exists)
+      return reply.send({
+        success: true,
+        message: 'If the email exists, password reset instructions have been sent'
+      })
+    } catch (error: any) {
+      console.error('Forgot password error:', error)
+      return reply.code(500).send({
+        error: 'Internal Server Error',
+        message: 'Failed to process password reset request'
+      })
+    }
+  }
+
+  /**
+   * POST /auth/reset-password - Reset password with token
+   */
+  async resetPassword(
+    request: FastifyRequest<{ Body: ResetPasswordRequest }>,
+    reply: FastifyReply
+  ) {
+    try {
+      const { token, newPassword } = request.body
+
+      if (!token || !newPassword) {
+        return reply.code(400).send({
+          error: 'Bad Request',
+          message: 'Token and new password are required'
+        })
+      }
+
+      // Validate password length
+      if (newPassword.length < 6) {
+        return reply.code(400).send({
+          error: 'Bad Request',
+          message: 'Password must be at least 6 characters'
+        })
+      }
+
+      await authService.resetPassword(token, newPassword)
+
+      return reply.send({
+        success: true,
+        message: 'Password has been reset successfully'
+      })
+    } catch (error: any) {
+      console.error('Reset password error:', error)
+
+      if (error.message.includes('Invalid or expired')) {
+        return reply.code(400).send({
+          error: 'Bad Request',
+          message: error.message
+        })
+      }
+
+      return reply.code(500).send({
+        error: 'Internal Server Error',
+        message: 'Failed to reset password'
       })
     }
   }
