@@ -185,10 +185,14 @@ export class PollsService {
       throw new Error('Poll not found')
     }
 
-    // Check if user has voted
-    let userVote = null
+    // Check if user has voted, favorited, and follows the creator
+    let hasVoted = false
+    let votedOptionId: string | null = null
+    let isFavorite = false
+    let isFollowingCreator = false
+
     if (userId) {
-      userVote = await prisma.vote.findUnique({
+      const userVote = await prisma.vote.findUnique({
         where: {
           pollId_userId: {
             pollId,
@@ -196,12 +200,59 @@ export class PollsService {
           }
         }
       })
+      hasVoted = !!userVote
+      votedOptionId = userVote?.optionId || null
+
+      const favorite = await prisma.favorite.findUnique({
+        where: {
+          pollId_userId: {
+            pollId,
+            userId
+          }
+        }
+      })
+      isFavorite = !!favorite
+
+      if (poll.userId !== userId) {
+        const follow = await prisma.follow.findUnique({
+          where: {
+            followerId_followingId: {
+              followerId: userId,
+              followingId: poll.userId
+            }
+          }
+        })
+        isFollowingCreator = !!follow
+      }
     }
 
     return {
-      ...poll,
-      hasVoted: !!userVote,
-      userVotedOptionId: userVote?.optionId
+      id: poll.id,
+      title: poll.title,
+      category: poll.category,
+      imageUrl: poll.imageUrl,
+      isOfficial: poll.isOfficial,
+      status: poll.status,
+      endsAt: poll.endsAt,
+      createdAt: poll.createdAt,
+      creatorId: poll.userId,
+      creator: {
+        ...poll.user,
+        isFollowing: isFollowingCreator
+      },
+      options: poll.options.map((opt: any) => ({
+        id: opt.id,
+        pollId: opt.pollId,
+        text: opt.text,
+        imageUrl: opt.imageUrl,
+        voteCount: opt.votesCount,
+        order: opt.order
+      })),
+      totalVotes: poll._count?.votes || 0,
+      favoritesCount: poll._count?.favorites || 0,
+      hasVoted,
+      votedOptionId,
+      isFavorite
     }
   }
 

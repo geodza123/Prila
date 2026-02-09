@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { Poll, PollFilters, VoteRequest } from '@/lib/apiTypes'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
  * Query keys for polls
@@ -69,11 +69,36 @@ export function useVote() {
 
   return useMutation({
     mutationFn: (data: VoteRequest) => api.vote(data),
+    onMutate: async (variables) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: pollKeys.lists() })
+
+      // Optimistically update the poll in cache
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) => {
+          if (poll.id !== variables.pollId) return poll
+          return {
+            ...poll,
+            hasVoted: true,
+            votedOptionId: variables.optionId,
+            totalVotes: poll.totalVotes + 1,
+            options: poll.options.map((opt) =>
+              opt.id === variables.optionId
+                ? { ...opt, voteCount: opt.voteCount + 1 }
+                : opt
+            ),
+          }
+        })
+      })
+    },
     onSuccess: (response, variables) => {
-      // Invalidate poll lists to refresh vote counts
-      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
-      // Update specific poll in cache
+      // Only update specific poll detail, not the whole list
       queryClient.invalidateQueries({ queryKey: pollKeys.detail(variables.pollId) })
+    },
+    onError: (_, variables) => {
+      // Revert on error - refetch the list
+      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
     },
   })
 }
@@ -86,11 +111,30 @@ export function useAddFavorite() {
 
   return useMutation({
     mutationFn: (pollId: string) => api.addFavorite(pollId),
+    onMutate: async (pollId) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: pollKeys.lists() })
+
+      // Optimistically update polls in cache
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) =>
+          poll.id === pollId ? { ...poll, isFavorite: true } : poll
+        )
+      })
+    },
     onSuccess: () => {
-      // Invalidate favorites list
+      // Only invalidate favorites list, not main polls list
       queryClient.invalidateQueries({ queryKey: ['favorites'] })
-      // Invalidate polls to update favorite status
-      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
+    },
+    onError: (_, pollId) => {
+      // Revert on error
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) =>
+          poll.id === pollId ? { ...poll, isFavorite: false } : poll
+        )
+      })
     },
   })
 }
@@ -103,11 +147,30 @@ export function useRemoveFavorite() {
 
   return useMutation({
     mutationFn: (pollId: string) => api.removeFavorite(pollId),
+    onMutate: async (pollId) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: pollKeys.lists() })
+
+      // Optimistically update polls in cache
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) =>
+          poll.id === pollId ? { ...poll, isFavorite: false } : poll
+        )
+      })
+    },
     onSuccess: () => {
-      // Invalidate favorites list
+      // Only invalidate favorites list, not main polls list
       queryClient.invalidateQueries({ queryKey: ['favorites'] })
-      // Invalidate polls to update favorite status
-      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
+    },
+    onError: (_, pollId) => {
+      // Revert on error
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) =>
+          poll.id === pollId ? { ...poll, isFavorite: true } : poll
+        )
+      })
     },
   })
 }

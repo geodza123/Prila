@@ -1,19 +1,19 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ImageBackground,
-  Dimensions,
-  Share,
-  Alert,
-  Pressable,
-} from 'react-native';
-import { ImageViewer } from './ImageViewer';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
 import { Poll } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  Dimensions,
+  ImageBackground,
+  Pressable,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { ImageViewer } from './ImageViewer';
 import {
   PollCreatorRow,
   PollMenu,
@@ -372,6 +372,7 @@ const styles = StyleSheet.create({
   },
   optionsContainer: {
     marginBottom: 16,
+    minHeight: 180, // Prevents layout shift when switching between input and results
   },
   xpHint: {
     flexDirection: 'row',

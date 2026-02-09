@@ -48,14 +48,8 @@ function FavoriteCardItem({ poll, onPress, onRemove }: FavoriteCardProps) {
         <View style={styles.pollMeta}>
           <View style={styles.pollStats}>
             <View style={styles.statItem}>
-              <Ionicons name="people-outline" size={14} color={BrandColors.grayLight} />
-              <Text style={styles.statText}>{poll.totalVotes}</Text>
+              <Text style={styles.statText}>{poll.totalVotes} голосов</Text>
             </View>
-            {poll.creator && (
-              <Text style={styles.creatorText}>
-                @{poll.creator.username || 'user'}
-              </Text>
-            )}
           </View>
 
           <TouchableOpacity onPress={() => onRemove(poll.id)} style={styles.removeButton}>

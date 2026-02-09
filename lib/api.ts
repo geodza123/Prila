@@ -203,6 +203,10 @@ class ApiClient {
     return response.data
   }
 
+  async deleteAccount(): Promise<void> {
+    await this.client.delete('/profile')
+  }
+
   // Upload endpoints
   async getPresignedUrl(data: PresignedUrlRequest): Promise<PresignedUrlResponse> {
     const response = await this.client.post<PresignedUrlResponse>('/upload/presigned-url', data)

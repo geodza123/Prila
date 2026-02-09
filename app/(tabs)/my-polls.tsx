@@ -65,8 +65,7 @@ function MyPollCardItem({ poll, onPress, onDelete }: PollCardProps) {
         <View style={styles.pollMeta}>
           <View style={styles.pollStats}>
             <View style={styles.statItem}>
-              <Ionicons name="people-outline" size={14} color={BrandColors.grayLight} />
-              <Text style={styles.statText}>{poll.totalVotes}</Text>
+              <Text style={styles.statText}>{poll.totalVotes} голосов</Text>
             </View>
             <View style={[styles.statusBadge, poll.status === 'active' ? styles.statusActive : styles.statusEnded]}>
               <Text style={styles.statusText}>

@@ -1,5 +1,7 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
+import { useAuth } from '@/contexts/AuthContext';
+import { api } from '@/lib/api';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
@@ -84,8 +86,8 @@ export default function SettingsScreen() {
   const handleConfirmDelete = async () => {
     setShowDeleteModal(false);
     try {
-      // TODO: Call API to delete account when backend endpoint is ready
-      // await api.deleteAccount();
+      // Call API to delete account
+      await api.deleteAccount();
 
       // Logout user and clear all data
       await logout();

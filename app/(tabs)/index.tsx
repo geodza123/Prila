@@ -1,25 +1,25 @@
-import React, { useState, useRef, useCallback } from 'react';
-import {
-  View,
-  StyleSheet,
-  FlatList,
-  Dimensions,
-  ActivityIndicator,
-  Text,
-  RefreshControl,
-  TouchableOpacity,
-} from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import PollCard from '@/components/PollCard';
 import FeedHeader from '@/components/FeedHeader';
 import FilterModal, { FilterOptions } from '@/components/FilterModal';
+import PollCard from '@/components/PollCard';
 import { BrandColors } from '@/constants/theme';
-import { usePolls, useVote, useAddFavorite, useRemoveFavorite } from '@/hooks/usePolls';
-import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
-import { Poll, PollFilters } from '@/lib/apiTypes';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
+import { useAddFavorite, usePolls, useRemoveFavorite, useVote } from '@/hooks/usePolls';
+import { Poll, PollFilters } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Dimensions,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -138,6 +138,13 @@ export default function FeedScreen() {
     itemVisiblePercentThreshold: 50,
   }).current;
 
+  // Provide layout info to prevent scroll position jumps
+  const getItemLayout = useCallback((_: any, index: number) => ({
+    length: SCREEN_HEIGHT,
+    offset: SCREEN_HEIGHT * index,
+    index,
+  }), []);
+
   const renderPollItem = useCallback(({ item }: { item: Poll }) => (
     <PollCard
       poll={item}
@@ -239,6 +246,8 @@ export default function FeedScreen() {
         data={polls}
         renderItem={renderPollItem}
         keyExtractor={(item) => item.id}
+        getItemLayout={getItemLayout}
+        extraData={currentIndex}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         snapToInterval={SCREEN_HEIGHT}
@@ -246,9 +255,10 @@ export default function FeedScreen() {
         decelerationRate="fast"
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
-        removeClippedSubviews
+        removeClippedSubviews={false}
         maxToRenderPerBatch={2}
         windowSize={3}
+        initialNumToRender={2}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}

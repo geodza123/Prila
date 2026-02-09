@@ -27,11 +27,9 @@ interface CroppedImageData {
 
 export default function UploadPhotoScreen() {
   const router = useRouter();
-  const { pollData, setImageUri, setImageUrl } = useCreatePoll();
+  const { pollData, setImageUri, setImageUrl, setIsUploading, setUploadError } = useCreatePoll();
   const [isLoading, setIsLoading] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadAborted, setUploadAborted] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const uploadAbortedRef = React.useRef(false);
 
   // Debounce state to prevent double-clicks
   const [lastClickTime, setLastClickTime] = useState(0);
@@ -43,7 +41,7 @@ export default function UploadPhotoScreen() {
   const [imageDimensions, setImageDimensions] = useState<{ width: number, height: number } | null>(null);
 
   const handleBack = () => {
-    if (isUploading) {
+    if (pollData.isUploading) {
       Alert.alert(
         'Прервать загрузку?',
         'Фото еще загружается. Вы уверены, что хотите прервать?',
@@ -65,7 +63,7 @@ export default function UploadPhotoScreen() {
   };
 
   const handleCancelUpload = () => {
-    setUploadAborted(true);
+    uploadAbortedRef.current = true;
     setIsUploading(false);
     setIsLoading(false);
     setUploadError(null);
@@ -95,22 +93,40 @@ export default function UploadPhotoScreen() {
 
   const uploadImageToS3 = async (uri: string): Promise<string> => {
     console.log('[Upload] Starting upload, uri:', uri);
-    setIsUploading(true);
-    setUploadAborted(false);
+    // Background upload doesn't set isUploading here because it was set in start of processInBackground
     try {
       const filename = `poll-${Date.now()}.jpg`;
       console.log('[Upload] Calling api.uploadImageViaProxy...');
       const result = await api.uploadImageViaProxy(uri, filename);
       console.log('[Upload] Success:', result);
-      if (uploadAborted) {
+
+      if (uploadAbortedRef.current) {
         throw new Error('Upload cancelled');
       }
       return result.publicUrl;
     } catch (error) {
       console.error('[Upload] Error:', error);
       throw error;
-    } finally {
-      setIsUploading(false);
+    }
+  };
+
+  /**
+   * Resize image for editor performance
+   * Resizes to max width 1080px to prevent editor lag
+   */
+  const resizeForEditor = async (uri: string): Promise<string> => {
+    try {
+      console.log('[Resize] Resizing for editor:', uri);
+      const result = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: 1080 } }],
+        { compress: 0.9, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      console.log('[Resize] Success:', result.uri);
+      return result.uri;
+    } catch (error) {
+      console.error('[Resize] Error:', error);
+      return uri; // Return original if resize fails
     }
   };
 
@@ -126,25 +142,37 @@ export default function UploadPhotoScreen() {
     // Store image dimensions for aspect ratio
     setImageDimensions({ width: croppedData.width, height: croppedData.height });
 
-    try {
-      // Compress image before upload
-      const compressedUri = await compressImage(croppedData.uri);
-      setImageUri(compressedUri);
+    // 1. SET LOCAL URI IMMEDIATELY FOR INSTANT PREVIEW
+    setImageUri(croppedData.uri);
 
-      // Upload to S3
-      const uploadedUrl = await uploadImageToS3(compressedUri);
-      setImageUrl(uploadedUrl);
+    // 2. NAVIGATE IMMEDIATELY TO THE NEXT SCREEN
+    router.push('/create/poll-details');
 
-      // Navigate to poll details screen
-      router.push('/create/poll-details');
-    } catch (error) {
-      console.error('Error uploading image:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Не удалось загрузить фото';
-      setUploadError(errorMessage);
-      // Don't navigate - stay on page to allow retry
-    } finally {
-      setIsUploading(false);
-    }
+    // 3. START COMPRESSION AND UPLOAD IN THE BACKGROUND
+    const processInBackground = async () => {
+      try {
+        setIsUploading(true);
+        uploadAbortedRef.current = false;
+
+        // Compress image
+        const compressedUri = await compressImage(croppedData.uri);
+        setImageUri(compressedUri);
+
+        // Upload to S3
+        const uploadedUrl = await uploadImageToS3(compressedUri);
+        setImageUrl(uploadedUrl);
+      } catch (error) {
+        console.error('Background processing error:', error);
+        const errorMessage = error instanceof Error ? error.message : 'Не удалось загрузить фото';
+        setUploadError(errorMessage);
+        // The user is already on the next screen, so we just set the error in context
+      } finally {
+        setIsUploading(false);
+      }
+    };
+
+    // Fire and forget
+    processInBackground();
   };
 
   const handleRetryUpload = async () => {
@@ -193,8 +221,11 @@ export default function UploadPhotoScreen() {
       setIsLoading(false);
 
       if (!result.canceled && result.assets[0]) {
+        // Pre-resize before editor to prevent lag
+        const resizedUri = await resizeForEditor(result.assets[0].uri);
+
         // Open image editor
-        setSelectedImageUri(result.assets[0].uri);
+        setSelectedImageUri(resizedUri);
         setIsEditorVisible(true);
       }
     } catch (error) {
@@ -226,8 +257,11 @@ export default function UploadPhotoScreen() {
       setIsLoading(false);
 
       if (!result.canceled && result.assets[0]) {
+        // Pre-resize before editor to prevent lag
+        const resizedUri = await resizeForEditor(result.assets[0].uri);
+
         // Open image editor
-        setSelectedImageUri(result.assets[0].uri);
+        setSelectedImageUri(resizedUri);
         setIsEditorVisible(true);
       }
     } catch (error) {
@@ -279,7 +313,7 @@ export default function UploadPhotoScreen() {
     };
   };
 
-  const isProcessing = isLoading || isUploading;
+  const isProcessing = isLoading || pollData.isUploading;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -314,7 +348,7 @@ export default function UploadPhotoScreen() {
               style={getImageStyle()}
               resizeMode="contain"
             />
-            {isUploading && (
+            {pollData.isUploading && (
               <View style={styles.uploadingOverlay}>
                 <ActivityIndicator size="large" color={BrandColors.white} />
                 <Text style={styles.uploadingText}>Загрузка...</Text>
@@ -327,7 +361,7 @@ export default function UploadPhotoScreen() {
                 </TouchableOpacity>
               </View>
             )}
-            {!isUploading && (
+            {!pollData.isUploading && (
               <View style={styles.previewActions}>
                 <TouchableOpacity
                   style={[styles.replaceButton, styles.replaceGalleryButton, isProcessing && styles.buttonDisabled]}
@@ -371,17 +405,17 @@ export default function UploadPhotoScreen() {
         )}
 
         {/* Error Message with Retry */}
-        {uploadError && (
+        {pollData.uploadError && (
           <View style={styles.errorContainer}>
             <View style={styles.errorContent}>
               <IconSymbol size={20} name="exclamationmark.triangle.fill" color={BrandColors.error} />
-              <Text style={styles.errorText}>{uploadError}</Text>
+              <Text style={styles.errorText}>{pollData.uploadError}</Text>
             </View>
             <TouchableOpacity
               style={styles.retryButton}
               onPress={handleRetryUpload}
               activeOpacity={0.8}
-              disabled={isUploading}
+              disabled={pollData.isUploading}
             >
               <IconSymbol size={16} name="arrow.clockwise" color={BrandColors.white} />
               <Text style={styles.retryButtonText}>Повторить</Text>

@@ -1,23 +1,23 @@
+import PollPreview from '@/components/PollPreview';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { BrandColors } from '@/constants/theme';
+import { useAuth } from '@/contexts/AuthContext';
+import { useCreatePoll } from '@/contexts/CreatePollContext';
+import { pollKeys } from '@/hooks/usePolls';
+import { api } from '@/lib/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   Alert,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import PollPreview from '@/components/PollPreview';
-import { BrandColors } from '@/constants/theme';
-import { useCreatePoll } from '@/contexts/CreatePollContext';
-import { api } from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
-import { pollKeys } from '@/hooks/usePolls';
 
 export default function PreviewScreen() {
   const router = useRouter();
@@ -79,7 +79,24 @@ export default function PreviewScreen() {
     router.back();
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
+    if (isPublishing) return;
+
+    // Check if background upload is still in progress
+    if (pollData.isUploading || (pollData.imageUri && !pollData.imageUrl)) {
+      if (pollData.uploadError) {
+        Alert.alert('Ошибка загрузки', 'Фото не удалось загрузить. Пожалуйста, вернитесь назад и попробуйте снова.');
+        return;
+      }
+
+      // Wait for upload to complete
+      // We can periodically check or just show a message.
+      // For simplicity, let's just let the mutation handle it if we can
+      // OR better, block with a loading state until imageUrl is ready
+      Alert.alert('Загрузка фото', 'Мы еще загружаем ваше фото. Пожалуйста, подождите секунду...');
+      return;
+    }
+
     createPollMutation.mutate();
   };
 

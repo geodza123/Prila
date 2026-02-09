@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, ReactNode, useCallback, useContext, useState } from 'react';
 
 export type AnswerType = 'options' | 'yesno' | 'scale';
 
@@ -11,6 +11,8 @@ export interface CreatePollData {
   options: string[];
   scaleFrom: number;
   scaleTo: number;
+  isUploading: boolean;
+  uploadError: string | null;
 }
 
 interface CreatePollContextType {
@@ -22,6 +24,8 @@ interface CreatePollContextType {
   setAnswerType: (type: AnswerType) => void;
   setOptions: (options: string[]) => void;
   setScale: (from: number, to: number) => void;
+  setIsUploading: (isUploading: boolean) => void;
+  setUploadError: (error: string | null) => void;
   resetPollData: () => void;
   isComplete: () => boolean;
 }
@@ -35,6 +39,8 @@ const initialPollData: CreatePollData = {
   options: ['', ''],
   scaleFrom: 1,
   scaleTo: 10,
+  isUploading: false,
+  uploadError: null,
 };
 
 const CreatePollContext = createContext<CreatePollContextType | null>(null);
@@ -70,6 +76,14 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
     setPollData(prev => ({ ...prev, scaleFrom, scaleTo }));
   }, []);
 
+  const setIsUploading = useCallback((isUploading: boolean) => {
+    setPollData(prev => ({ ...prev, isUploading }));
+  }, []);
+
+  const setUploadError = useCallback((uploadError: string | null) => {
+    setPollData(prev => ({ ...prev, uploadError }));
+  }, []);
+
   const resetPollData = useCallback(() => {
     setPollData(initialPollData);
   }, []);
@@ -103,6 +117,8 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
         setAnswerType,
         setOptions,
         setScale,
+        setIsUploading,
+        setUploadError,
         resetPollData,
         isComplete,
       }}

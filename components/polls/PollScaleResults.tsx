@@ -1,7 +1,9 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
 import { BrandColors } from '@/constants/theme';
 import { PollOption } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import VoteDistributionModal from './VoteDistributionModal';
 
 interface PollScaleResultsProps {
   options: PollOption[];
@@ -26,6 +28,8 @@ export default function PollScaleResults({
   selectedOptionId,
   isLargeScale,
 }: PollScaleResultsProps) {
+  const [showDistribution, setShowDistribution] = useState(false);
+
   const getVotePercentage = (option: PollOption) => {
     if (totalVotes === 0) return 0;
     return Math.round((option.voteCount / totalVotes) * 100);
@@ -93,36 +97,85 @@ export default function PollScaleResults({
             <Text style={styles.sliderMinMax}>{range.max}</Text>
           </View>
         </View>
+
+        {/* Distribution button */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.distributionButton,
+            pressed && styles.distributionButtonPressed,
+          ]}
+          onPress={() => setShowDistribution(true)}
+        >
+          <Ionicons name="bar-chart-outline" size={18} color={BrandColors.primary} />
+          <Text style={styles.distributionButtonText}>Показать распределение</Text>
+        </Pressable>
+
         <Text style={styles.totalVotesText}>
           Всего: {totalVotes} {getVotesWord(totalVotes)}
         </Text>
+
+        {/* Distribution Modal */}
+        <VoteDistributionModal
+          visible={showDistribution}
+          onClose={() => setShowDistribution(false)}
+          options={options}
+          totalVotes={totalVotes}
+          averageValue={averageValue}
+          selectedOptionId={selectedOptionId}
+          isLargeScale={isLargeScale}
+        />
       </View>
     );
   }
 
-  // Small scale results - show grid
+  // Small scale results - show summary with chart button
   return (
     <View style={styles.scaleResultsContainer}>
-      <View style={styles.scaleResultsGrid}>
-        {options.map((option) => {
-          const percentage = getVotePercentage(option);
-          const isSelected = selectedOptionId === option.id;
-          return (
-            <View
-              key={option.id}
-              style={[styles.scaleResultItem, isSelected && styles.scaleResultItemSelected]}
-            >
-              <Text style={[styles.scaleResultNumber, isSelected && styles.scaleResultNumberSelected]}>
-                {option.text}
+      {/* Summary stats */}
+      <View style={styles.smallScaleSummary}>
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryValue}>{averageValue?.toFixed(1) || '-'}</Text>
+          <Text style={styles.summaryLabel}>Средняя</Text>
+        </View>
+        {selectedOptionId && (
+          <>
+            <View style={styles.summaryDivider} />
+            <View style={styles.summaryItem}>
+              <Text style={[styles.summaryValue, styles.summaryValueUser]}>
+                {options.find((o) => o.id === selectedOptionId)?.text || '-'}
               </Text>
-              <Text style={styles.scaleResultPercent}>{percentage}%</Text>
+              <Text style={styles.summaryLabel}>Ваш голос</Text>
             </View>
-          );
-        })}
+          </>
+        )}
       </View>
+
+      {/* Distribution button */}
+      <Pressable
+        style={({ pressed }) => [
+          styles.distributionButton,
+          pressed && styles.distributionButtonPressed,
+        ]}
+        onPress={() => setShowDistribution(true)}
+      >
+        <Ionicons name="bar-chart-outline" size={18} color={BrandColors.primary} />
+        <Text style={styles.distributionButtonText}>Показать диаграмму</Text>
+      </Pressable>
+
       <Text style={styles.totalVotesText}>
         Всего: {totalVotes} {getVotesWord(totalVotes)}
       </Text>
+
+      {/* Distribution Modal */}
+      <VoteDistributionModal
+        visible={showDistribution}
+        onClose={() => setShowDistribution(false)}
+        options={options}
+        totalVotes={totalVotes}
+        averageValue={averageValue}
+        selectedOptionId={selectedOptionId}
+        isLargeScale={isLargeScale}
+      />
     </View>
   );
 }
@@ -238,5 +291,57 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: BrandColors.grayLight,
     textAlign: 'center',
+  },
+  // Distribution button styles
+  distributionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(139, 92, 246, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(139, 92, 246, 0.4)',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  distributionButtonPressed: {
+    backgroundColor: 'rgba(139, 92, 246, 0.25)',
+    transform: [{ scale: 0.98 }],
+  },
+  distributionButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: BrandColors.primary,
+  },
+  // Small scale summary styles
+  smallScaleSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  summaryItem: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  summaryValue: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: BrandColors.primary,
+  },
+  summaryValueUser: {
+    color: '#10B981',
+  },
+  summaryLabel: {
+    fontSize: 12,
+    color: BrandColors.grayLight,
+    marginTop: 4,
+  },
+  summaryDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
 });

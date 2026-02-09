@@ -1,22 +1,22 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Pressable,
-  ImageBackground,
-  Dimensions,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Slider from '@react-native-community/slider';
 import { BrandColors } from '@/constants/theme';
+import Slider from '@react-native-community/slider';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Dimensions,
+  ImageBackground,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface PollPreviewProps {
   question: string;
-  backgroundImage: string;
+  backgroundImage: string | undefined;
   options: string[];
 }
 
@@ -77,135 +77,147 @@ export default function PollPreview({ question, backgroundImage, options }: Poll
     }
   };
 
+  const renderContent = () => (
+    <>
+      {/* Question */}
+      <View style={styles.questionContainer}>
+        <Text style={styles.question}>{question}</Text>
+      </View>
+
+      {/* Options */}
+      <View style={styles.optionsContainer}>
+        {selectedOption === null ? (
+          // Show voting UI
+          isLargeScale ? (
+            // Large scale - show slider
+            <View style={styles.sliderContainer}>
+              <Text style={styles.sliderValue}>{Math.round(sliderValue)}</Text>
+              <View style={styles.sliderWrapper}>
+                <Text style={styles.sliderMinMax}>{scaleRange.min}</Text>
+                <Slider
+                  style={styles.slider}
+                  minimumValue={scaleRange.min}
+                  maximumValue={scaleRange.max}
+                  step={1}
+                  value={sliderValue}
+                  onValueChange={(val: number) => setSliderValue(Math.round(val))}
+                  minimumTrackTintColor={BrandColors.primary}
+                  maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
+                  thumbTintColor={BrandColors.primary}
+                />
+                <Text style={styles.sliderMinMax}>{scaleRange.max}</Text>
+              </View>
+              <Pressable
+                style={({ pressed }: { pressed: boolean }) => [
+                  styles.voteSubmitButton,
+                  pressed && styles.voteSubmitButtonPressed,
+                ]}
+                onPress={handleSliderVote}
+              >
+                <Text style={styles.voteSubmitButtonText}>Проголосовать</Text>
+              </Pressable>
+            </View>
+          ) : (
+            // Regular buttons
+            options.map((option, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.voteButton}
+                onPress={() => handleOptionPress(index)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.voteButtonText}>{option}</Text>
+              </TouchableOpacity>
+            ))
+          )
+        ) : (
+          // Show results after selection
+          isLargeScale ? (
+            // Large scale results
+            <View style={styles.sliderResultsContainer}>
+              <View style={styles.sliderResultRow}>
+                <View style={styles.sliderResultItem}>
+                  <Text style={styles.sliderResultLabel}>Среднее</Text>
+                  <Text style={styles.sliderResultValueText}>50</Text>
+                </View>
+                <View style={styles.sliderResultDivider} />
+                <View style={styles.sliderResultItem}>
+                  <Text style={styles.sliderResultLabel}>Ваш голос</Text>
+                  <Text style={[styles.sliderResultValueText, styles.sliderResultValueHighlight]}>
+                    {options[selectedOption]}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity onPress={() => setSelectedOption(null)}>
+                <Text style={styles.resetHint}>Нажмите для сброса</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            // Regular results
+            options.map((option, index) => {
+              const isSelected = selectedOption === index;
+              // Mock percentage for preview
+              const percentage = isSelected ? 45 : Math.floor(Math.random() * 30 + 15);
+
+              return (
+                <TouchableOpacity key={index} onPress={() => setSelectedOption(null)}>
+                  <View style={styles.resultContainer}>
+                    <View style={styles.resultHeader}>
+                      <Text
+                        style={[
+                          styles.optionText,
+                          isSelected && styles.selectedOptionText,
+                        ]}
+                      >
+                        {option}
+                      </Text>
+                      <Text style={styles.percentageText}>{percentage}%</Text>
+                    </View>
+                    <View style={styles.progressBarBg}>
+                      <View
+                        style={[
+                          styles.progressBar,
+                          { width: `${percentage}%` },
+                          isSelected && styles.selectedProgressBar,
+                        ]}
+                      />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              );
+            })
+          )
+        )}
+      </View>
+
+      {/* Reset hint - only for non-large-scale */}
+      {selectedOption !== null && !isLargeScale && (
+        <Text style={styles.resetHint}>Нажмите на вариант для сброса</Text>
+      )}
+    </>
+  );
+
   return (
     <View style={styles.container}>
-      <ImageBackground
-        source={{ uri: backgroundImage }}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-      >
-        {/* Gradient Overlay */}
-        <LinearGradient
-          colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.8)']}
-          style={styles.gradient}
+      {backgroundImage ? (
+        <ImageBackground
+          source={{ uri: backgroundImage }}
+          style={styles.backgroundImage}
+          resizeMode="cover"
         >
-          {/* Question */}
-          <View style={styles.questionContainer}>
-            <Text style={styles.question}>{question}</Text>
-          </View>
-
-          {/* Options */}
-          <View style={styles.optionsContainer}>
-            {selectedOption === null ? (
-              // Show voting UI
-              isLargeScale ? (
-                // Large scale - show slider
-                <View style={styles.sliderContainer}>
-                  <Text style={styles.sliderValue}>{Math.round(sliderValue)}</Text>
-                  <View style={styles.sliderWrapper}>
-                    <Text style={styles.sliderMinMax}>{scaleRange.min}</Text>
-                    <Slider
-                      style={styles.slider}
-                      minimumValue={scaleRange.min}
-                      maximumValue={scaleRange.max}
-                      step={1}
-                      value={sliderValue}
-                      onValueChange={(val) => setSliderValue(Math.round(val))}
-                      minimumTrackTintColor={BrandColors.primary}
-                      maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
-                      thumbTintColor={BrandColors.primary}
-                    />
-                    <Text style={styles.sliderMinMax}>{scaleRange.max}</Text>
-                  </View>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.voteSubmitButton,
-                      pressed && styles.voteSubmitButtonPressed,
-                    ]}
-                    onPress={handleSliderVote}
-                  >
-                    <Text style={styles.voteSubmitButtonText}>Проголосовать</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                // Regular buttons
-                options.map((option, index) => (
-                  <TouchableOpacity
-                    key={index}
-                    style={styles.voteButton}
-                    onPress={() => handleOptionPress(index)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.voteButtonText}>{option}</Text>
-                  </TouchableOpacity>
-                ))
-              )
-            ) : (
-              // Show results after selection
-              isLargeScale ? (
-                // Large scale results
-                <View style={styles.sliderResultsContainer}>
-                  <View style={styles.sliderResultRow}>
-                    <View style={styles.sliderResultItem}>
-                      <Text style={styles.sliderResultLabel}>Среднее</Text>
-                      <Text style={styles.sliderResultValueText}>50</Text>
-                    </View>
-                    <View style={styles.sliderResultDivider} />
-                    <View style={styles.sliderResultItem}>
-                      <Text style={styles.sliderResultLabel}>Ваш голос</Text>
-                      <Text style={[styles.sliderResultValueText, styles.sliderResultValueHighlight]}>
-                        {options[selectedOption]}
-                      </Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity onPress={() => setSelectedOption(null)}>
-                    <Text style={styles.resetHint}>Нажмите для сброса</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                // Regular results
-                options.map((option, index) => {
-                  const isSelected = selectedOption === index;
-                  // Mock percentage for preview
-                  const percentage = isSelected ? 45 : Math.floor(Math.random() * 30 + 15);
-
-                  return (
-                    <TouchableOpacity key={index} onPress={() => setSelectedOption(null)}>
-                      <View style={styles.resultContainer}>
-                        <View style={styles.resultHeader}>
-                          <Text
-                            style={[
-                              styles.optionText,
-                              isSelected && styles.selectedOptionText,
-                            ]}
-                          >
-                            {option}
-                          </Text>
-                          <Text style={styles.percentageText}>{percentage}%</Text>
-                        </View>
-                        <View style={styles.progressBarBg}>
-                          <View
-                            style={[
-                              styles.progressBar,
-                              { width: `${percentage}%` },
-                              isSelected && styles.selectedProgressBar,
-                            ]}
-                          />
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })
-              )
-            )}
-          </View>
-
-          {/* Reset hint - only for non-large-scale */}
-          {selectedOption !== null && !isLargeScale && (
-            <Text style={styles.resetHint}>Нажмите на вариант для сброса</Text>
-          )}
-        </LinearGradient>
-      </ImageBackground>
+          {/* Gradient Overlay */}
+          <LinearGradient
+            colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.8)']}
+            style={styles.gradient}
+          >
+            {renderContent()}
+          </LinearGradient>
+        </ImageBackground>
+      ) : (
+        <View style={[styles.backgroundImage, styles.noImageBackground]}>
+          <View style={styles.gradient}>{renderContent()}</View>
+        </View>
+      )}
     </View>
   );
 }
@@ -218,6 +230,9 @@ const styles = StyleSheet.create({
   backgroundImage: {
     width: '100%',
     height: '100%',
+  },
+  noImageBackground: {
+    backgroundColor: BrandColors.dark,
   },
   gradient: {
     flex: 1,

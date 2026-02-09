@@ -1,3 +1,4 @@
+import { PollScaleInput, PollScaleResults } from '@/components/polls';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAddFavorite, usePoll, useRemoveFavorite, useVote } from '@/hooks/usePolls';
@@ -5,7 +6,7 @@ import { PollOption } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -28,6 +29,17 @@ export default function PollDetailScreen() {
   const voteMutation = useVote();
   const addFavoriteMutation = useAddFavorite();
   const removeFavoriteMutation = useRemoveFavorite();
+  const [sliderValue, setSliderValue] = useState(50);
+
+  // Check if poll is a scale type (same logic as PollCard)
+  const isScaleType = (): boolean => {
+    if (!poll || poll.options.length < 5) return false;
+    return poll.options.every((opt) => /^\d+$/.test(opt.text.trim()));
+  };
+
+  const isLargeScale = (): boolean => {
+    return !!poll && poll.options.length > 10;
+  };
 
   const handleBack = () => {
     // Handle navigation based on returnTo parameter
@@ -73,6 +85,34 @@ export default function PollDetailScreen() {
       }
     );
   }, [poll, voteMutation, refreshUser, refetch]);
+
+  const handleSliderVote = useCallback(() => {
+    if (!poll || poll.hasVoted || voteMutation.isPending) return;
+
+    const roundedValue = Math.round(sliderValue);
+    let targetOption = poll.options.find((opt) => parseInt(opt.text.trim(), 10) === roundedValue);
+
+    if (!targetOption && poll.options.length > 0) {
+      let closestOption = poll.options[0];
+      let closestDiff = Math.abs(parseInt(poll.options[0].text.trim(), 10) - roundedValue);
+
+      poll.options.forEach((opt) => {
+        const optValue = parseInt(opt.text.trim(), 10);
+        if (!isNaN(optValue)) {
+          const diff = Math.abs(optValue - roundedValue);
+          if (diff < closestDiff) {
+            closestDiff = diff;
+            closestOption = opt;
+          }
+        }
+      });
+      targetOption = closestOption;
+    }
+
+    if (targetOption) {
+      handleVote(targetOption.id);
+    }
+  }, [poll, sliderValue, voteMutation.isPending, handleVote]);
 
   const handleFavorite = useCallback(() => {
     if (!poll) return;
@@ -230,63 +270,86 @@ export default function PollDetailScreen() {
             {poll.hasVoted ? 'Результаты' : 'Варианты ответа'}
           </Text>
 
-          {poll.options.map((option) => {
-            const percentage = getVotePercentage(option);
-            const isSelected = poll.votedOptionId === option.id;
+          {isScaleType() ? (
+            // Scale-type poll (1-10 or 1-100)
+            poll.hasVoted ? (
+              <PollScaleResults
+                options={poll.options}
+                totalVotes={poll.totalVotes}
+                selectedOptionId={poll.votedOptionId ?? undefined}
+                isLargeScale={isLargeScale()}
+              />
+            ) : (
+              <PollScaleInput
+                options={poll.options}
+                sliderValue={sliderValue}
+                isVoting={voteMutation.isPending}
+                isLargeScale={isLargeScale()}
+                onSliderChange={setSliderValue}
+                onVote={handleVote}
+                onSliderVote={handleSliderVote}
+              />
+            )
+          ) : (
+            // Regular poll - show individual option cards
+            poll.options.map((option) => {
+              const percentage = getVotePercentage(option);
+              const isSelected = poll.votedOptionId === option.id;
 
-            return (
-              <TouchableOpacity
-                key={option.id}
-                style={[
-                  styles.optionCard,
-                  poll.hasVoted && isSelected && styles.optionCardSelected,
-                ]}
-                onPress={() => handleVote(option.id)}
-                disabled={poll.hasVoted || voteMutation.isPending}
-                activeOpacity={poll.hasVoted ? 1 : 0.7}
-              >
-                {/* Option Image */}
-                {option.imageUrl && (
-                  <Image
-                    source={{ uri: option.imageUrl }}
-                    style={styles.optionImage}
-                    resizeMode="cover"
-                  />
-                )}
+              return (
+                <TouchableOpacity
+                  key={option.id}
+                  style={[
+                    styles.optionCard,
+                    poll.hasVoted && isSelected && styles.optionCardSelected,
+                  ]}
+                  onPress={() => handleVote(option.id)}
+                  disabled={poll.hasVoted || voteMutation.isPending}
+                  activeOpacity={poll.hasVoted ? 1 : 0.7}
+                >
+                  {/* Option Image */}
+                  {option.imageUrl && (
+                    <Image
+                      source={{ uri: option.imageUrl }}
+                      style={styles.optionImage}
+                      resizeMode="cover"
+                    />
+                  )}
 
-                <View style={styles.optionContent}>
-                  <View style={styles.optionHeader}>
-                    <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
-                      {option.text}
-                    </Text>
-                    {isSelected && (
-                      <Ionicons name="checkmark-circle" size={20} color={BrandColors.primary} />
+                  <View style={styles.optionContent}>
+                    <View style={styles.optionHeader}>
+                      <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
+                        {option.text}
+                      </Text>
+                      {isSelected && (
+                        <Ionicons name="checkmark-circle" size={20} color={BrandColors.primary} />
+                      )}
+                    </View>
+
+                    {poll.hasVoted && (
+                      <>
+                        <View style={styles.progressBarBg}>
+                          <View
+                            style={[
+                              styles.progressBar,
+                              { width: `${percentage}%` },
+                              isSelected && styles.progressBarSelected,
+                            ]}
+                          />
+                        </View>
+                        <View style={styles.optionStats}>
+                          <Text style={styles.percentageText}>{percentage}%</Text>
+                          <Text style={styles.voteCountText}>
+                            {option.voteCount} {getVotesWord(option.voteCount)}
+                          </Text>
+                        </View>
+                      </>
                     )}
                   </View>
-
-                  {poll.hasVoted && (
-                    <>
-                      <View style={styles.progressBarBg}>
-                        <View
-                          style={[
-                            styles.progressBar,
-                            { width: `${percentage}%` },
-                            isSelected && styles.progressBarSelected,
-                          ]}
-                        />
-                      </View>
-                      <View style={styles.optionStats}>
-                        <Text style={styles.percentageText}>{percentage}%</Text>
-                        <Text style={styles.voteCountText}>
-                          {option.voteCount} {getVotesWord(option.voteCount)}
-                        </Text>
-                      </View>
-                    </>
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+                </TouchableOpacity>
+              );
+            })
+          )}
         </View>
 
         {/* XP Hint */}

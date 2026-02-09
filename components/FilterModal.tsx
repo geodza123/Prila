@@ -36,7 +36,7 @@ const CATEGORIES = [
 ];
 
 export default function FilterModal({ visible, onClose, onApply }: FilterModalProps) {
-  const [sort, setSort] = useState<'popular' | 'new' | 'trending'>('popular');
+  const [sort, setSort] = useState<'popular' | 'new' | 'trending'>('new');
   const [category, setCategory] = useState<string | null>(null);
   const [officialOnly, setOfficialOnly] = useState(false);
 
@@ -46,9 +46,16 @@ export default function FilterModal({ visible, onClose, onApply }: FilterModalPr
   };
 
   const handleReset = () => {
-    setSort('popular');
-    setCategory(null);
-    setOfficialOnly(false);
+    const defaultFilters: FilterOptions = {
+      sort: 'new',
+      category: null,
+      officialOnly: false,
+    };
+    setSort(defaultFilters.sort);
+    setCategory(defaultFilters.category);
+    setOfficialOnly(defaultFilters.officialOnly);
+    onApply(defaultFilters);
+    onClose();
   };
 
   return (
