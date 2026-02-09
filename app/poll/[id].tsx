@@ -23,13 +23,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 export default function PollDetailScreen() {
   const { id, returnTo, userId } = useLocalSearchParams<{ id: string; returnTo?: string; userId?: string }>();
   const router = useRouter();
-  const { refreshUser } = useAuth();
+  const { refreshUser, user } = useAuth();
 
   const { data: poll, isLoading, isError, error, refetch } = usePoll(id || '');
   const voteMutation = useVote();
   const addFavoriteMutation = useAddFavorite();
   const removeFavoriteMutation = useRemoveFavorite();
   const [sliderValue, setSliderValue] = useState(50);
+
+  // Check if this is the user's own poll
+  const isOwnPoll = !!(user && poll && poll.creatorId === user.id);
 
   // Check if poll is a scale type (same logic as PollCard)
   const isScaleType = (): boolean => {
@@ -70,7 +73,7 @@ export default function PollDetailScreen() {
   };
 
   const handleVote = useCallback((optionId: string) => {
-    if (!poll || poll.hasVoted) return;
+    if (!poll || poll.hasVoted || isOwnPoll) return;
 
     voteMutation.mutate(
       { pollId: poll.id, optionId },
@@ -84,10 +87,10 @@ export default function PollDetailScreen() {
         },
       }
     );
-  }, [poll, voteMutation, refreshUser, refetch]);
+  }, [poll, voteMutation, refreshUser, refetch, isOwnPoll]);
 
   const handleSliderVote = useCallback(() => {
-    if (!poll || poll.hasVoted || voteMutation.isPending) return;
+    if (!poll || poll.hasVoted || voteMutation.isPending || isOwnPoll) return;
 
     const roundedValue = Math.round(sliderValue);
     let targetOption = poll.options.find((opt) => parseInt(opt.text.trim(), 10) === roundedValue);
@@ -267,12 +270,12 @@ export default function PollDetailScreen() {
         {/* Options */}
         <View style={styles.optionsContainer}>
           <Text style={styles.optionsTitle}>
-            {poll.hasVoted ? 'Результаты' : 'Варианты ответа'}
+            {(poll.hasVoted || isOwnPoll) ? 'Результаты' : 'Варианты ответа'}
           </Text>
 
           {isScaleType() ? (
             // Scale-type poll (1-10 or 1-100)
-            poll.hasVoted ? (
+            (poll.hasVoted || isOwnPoll) ? (
               <PollScaleResults
                 options={poll.options}
                 totalVotes={poll.totalVotes}
@@ -301,11 +304,11 @@ export default function PollDetailScreen() {
                   key={option.id}
                   style={[
                     styles.optionCard,
-                    poll.hasVoted && isSelected && styles.optionCardSelected,
+                    (poll.hasVoted || isOwnPoll) && isSelected && styles.optionCardSelected,
                   ]}
                   onPress={() => handleVote(option.id)}
-                  disabled={poll.hasVoted || voteMutation.isPending}
-                  activeOpacity={poll.hasVoted ? 1 : 0.7}
+                  disabled={poll.hasVoted || isOwnPoll || voteMutation.isPending}
+                  activeOpacity={(poll.hasVoted || isOwnPoll) ? 1 : 0.7}
                 >
                   {/* Option Image */}
                   {option.imageUrl && (
@@ -326,7 +329,7 @@ export default function PollDetailScreen() {
                       )}
                     </View>
 
-                    {poll.hasVoted && (
+                    {(poll.hasVoted || isOwnPoll) && (
                       <>
                         <View style={styles.progressBarBg}>
                           <View
@@ -352,13 +355,18 @@ export default function PollDetailScreen() {
           )}
         </View>
 
-        {/* XP Hint */}
-        {!poll.hasVoted && (
+        {/* XP Hint / Own Poll Hint */}
+        {isOwnPoll ? (
+          <View style={styles.xpHint}>
+            <Ionicons name="person" size={16} color={BrandColors.grayLight} />
+            <Text style={[styles.xpHintText, { color: BrandColors.grayLight }]}>Это ваш опрос</Text>
+          </View>
+        ) : !poll.hasVoted ? (
           <View style={styles.xpHint}>
             <Ionicons name="star" size={16} color={BrandColors.primary} />
             <Text style={styles.xpHintText}>Получите +10 XP за голосование</Text>
           </View>
-        )}
+        ) : null}
 
         {/* Bottom spacing */}
         <View style={styles.bottomSpacer} />

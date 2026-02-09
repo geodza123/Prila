@@ -44,7 +44,8 @@ export default function PollCard({
   isVoting,
   currentUserId,
 }: PollCardProps) {
-  const [showResults, setShowResults] = useState(poll.hasVoted || false);
+  const isOwnPoll = currentUserId ? poll.creatorId === currentUserId : false;
+  const [showResults, setShowResults] = useState(poll.hasVoted || isOwnPoll || false);
   const [selectedOption, setSelectedOption] = useState<string | undefined>(poll.votedOptionId || undefined);
   const [isFavorite, setIsFavorite] = useState(poll.isFavorite || false);
   const [isFollowing, setIsFollowing] = useState(poll.creator?.isFollowing || false);
@@ -58,11 +59,11 @@ export default function PollCard({
   const lastTapRef = useRef<number>(0);
   const DOUBLE_TAP_DELAY = 300; // ms
 
-  const isOwnPoll = currentUserId ? poll.creatorId === currentUserId : false;
+
 
   // Sync with poll data changes
   useEffect(() => {
-    setShowResults(poll.hasVoted || false);
+    setShowResults(poll.hasVoted || isOwnPoll || false);
     setSelectedOption(poll.votedOptionId || undefined);
     setIsFavorite(poll.isFavorite || false);
     setIsFollowing(poll.creator?.isFollowing || false);
@@ -95,7 +96,7 @@ export default function PollCard({
 
   // Handlers
   const handleVote = (optionId: string) => {
-    if (poll.hasVoted || isVoting) return;
+    if (poll.hasVoted || isVoting || isOwnPoll) return;
 
     setSelectedOption(optionId);
     setShowResults(true);
@@ -108,7 +109,7 @@ export default function PollCard({
   };
 
   const handleSliderVote = () => {
-    if (poll.hasVoted || isVoting) return;
+    if (poll.hasVoted || isVoting || isOwnPoll) return;
 
     const roundedValue = Math.round(sliderValue);
     let targetOption = localOptions.find((opt) => parseInt(opt.text.trim(), 10) === roundedValue);
