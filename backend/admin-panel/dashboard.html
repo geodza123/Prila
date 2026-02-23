@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhotoVote Admin — Дашборд</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <header class="mobile-header">
+    <span class="logo">🛡️ PhotoVote</span>
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+  </header>
+  <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html" class="active"><span class="nav-icon">📊</span> Дашборд</a></li>
+        <li><a href="users.html"><span class="nav-icon">👥</span> Пользователи</a></li>
+        <li><a href="reports.html"><span class="nav-icon">🚩</span> Жалобы</a></li>
+      </ul>
+      <div class="sidebar-logout">
+        <button onclick="API.logout()">Выйти</button>
+      </div>
+    </aside>
+
+    <!-- Content -->
+    <main class="main">
+      <div class="page-header">
+        <h1>Дашборд</h1>
+        <p>Обзор ключевых метрик платформы</p>
+      </div>
+
+      <div id="content">
+        <div class="spinner"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="api.js"></script>
+  <script>
+    requireAuth();
+
+    async function loadDashboard() {
+      const container = document.getElementById('content');
+
+      try {
+        const stats = await API.getStats();
+
+        container.innerHTML = `
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(59,130,246,0.15); color: #3B82F6;">👥</div>
+              <div class="stat-value">${(stats.totalUsers || 0).toLocaleString()}</div>
+              <div class="stat-label">Пользователи</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(139,92,246,0.15); color: #8B5CF6;">📋</div>
+              <div class="stat-value">${(stats.totalPolls || 0).toLocaleString()}</div>
+              <div class="stat-label">Опросы</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(16,185,129,0.15); color: #10B981;">✅</div>
+              <div class="stat-value">${(stats.totalVotes || 0).toLocaleString()}</div>
+              <div class="stat-label">Голоса</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(239,68,68,0.15); color: #EF4444;">🚩</div>
+              <div class="stat-value">${(stats.totalReports || 0).toLocaleString()}</div>
+              <div class="stat-label">Жалобы (ожидают)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: rgba(16,185,129,0.15); color: #10B981;">⚡</div>
+              <div class="stat-value">${(stats.activeUsers24h || 0).toLocaleString()}</div>
+              <div class="stat-label">Активных за 24ч</div>
+            </div>
+          </div>
+
+          <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+            <a href="users.html" class="stat-card" style="cursor:pointer; text-decoration:none;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:28px;">👥</span>
+                <div>
+                  <div style="font-weight:600; font-size:16px; color:var(--text-primary);">Пользователи</div>
+                  <div style="font-size:13px; color:var(--text-muted);">Поиск, бан/разбан, генерация паролей</div>
+                </div>
+              </div>
+            </a>
+            <a href="reports.html" class="stat-card" style="cursor:pointer; text-decoration:none;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:28px;">🚩</span>
+                <div>
+                  <div style="font-weight:600; font-size:16px; color:var(--text-primary);">Жалобы</div>
+                  <div style="font-size:13px; color:var(--text-muted);">Модерация контента, обработка жалоб</div>
+                </div>
+              </div>
+            </a>
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <div class="empty-text">Не удалось загрузить данные</div>
+            <button class="btn btn-primary" style="margin-top:16px;" onclick="loadDashboard()">Повторить</button>
+          </div>
+        `;
+      }
+    }
+
+    loadDashboard();
+  </script>
+  <script>
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay').classList.toggle('visible');
+    }
+  </script>
+</body>
+
+</html>

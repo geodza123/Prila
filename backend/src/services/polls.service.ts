@@ -36,6 +36,7 @@ export class PollsService {
 
     const polls = await prisma.poll.findMany({
       where: {
+        isHidden: false, // Скрытые посты не показываем в ленте
         ...(category && { category }),
         ...(status && { status }),
         ...(isOfficial !== undefined && { isOfficial }),
