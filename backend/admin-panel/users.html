@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote Admin — Пользователи</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="mobile-header">
+        <span class="logo">🛡️ PhotoVote</span>
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </header>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><span class="nav-icon">📊</span> Дашборд</a></li>
+                <li><a href="users.html" class="active"><span class="nav-icon">👥</span> Пользователи</a></li>
+                <li><a href="reports.html"><span class="nav-icon">🚩</span> Жалобы</a></li>
+            </ul>
+            <div class="sidebar-logout">
+                <button onclick="API.logout()">Выйти</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="page-header">
+                <h1>Пользователи</h1>
+                <p>Управление аккаунтами и доступом</p>
+            </div>
+
+            <div class="table-wrapper">
+                <div class="table-toolbar">
+                    <input type="text" class="search-input" id="search" placeholder="Поиск по имени или email..."
+                        onkeydown="if(event.key==='Enter') loadUsers()">
+                    <button class="btn btn-primary" onclick="loadUsers()">Найти</button>
+                </div>
+
+                <div id="content">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        requireAuth();
+
+        async function loadUsers() {
+            const container = document.getElementById('content');
+            const search = document.getElementById('search').value.trim();
+
+            container.innerHTML = '<div class="spinner"></div>';
+
+            try {
+                const data = await API.getUsers(search);
+                const users = data.users || [];
+
+                if (users.length === 0) {
+                    container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">👥</div>
+              <div class="empty-text">${search ? 'Ничего не найдено' : 'Нет пользователей'}</div>
+            </div>
+          `;
+                    return;
+                }
+
+                container.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Пользователь</th>
+                <th>Роль</th>
+                <th>Статус</th>
+                <th>Опросов</th>
+                <th>Жалоб</th>
+                <th>Дата</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="users-body"></tbody>
+          </table>
+        `;
+
+                const tbody = document.getElementById('users-body');
+                users.forEach(user => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+            <td data-label="">
+              <div class="user-info">
+                <div class="user-avatar">${initials(user.username, user.email)}</div>
+                <div>
+                  <div class="user-name">${user.username || user.email.split('@')[0]}</div>
+                  <div class="user-email">${user.email}</div>
+                </div>
+              </div>
+            </td>
+            <td data-label="Роль"><span class="badge ${user.role === 'admin' ? 'badge-accent' : 'badge-muted'}">${user.role}</span></td>
+            <td data-label="Статус"><span class="badge ${user.isBanned ? 'badge-danger' : 'badge-success'}">${user.isBanned ? 'Забанен' : 'Активен'}</span></td>
+            <td data-label="Опросов">${user.pollsCount}</td>
+            <td data-label="Жалоб">${user.reportsCount > 0 ? `<span style="color:var(--danger);font-weight:600;">${user.reportsCount}</span>` : '0'}</td>
+            <td data-label="Дата" style="color:var(--text-muted);">${formatDate(user.createdAt)}</td>
+            <td data-label="">
+              <div class="btn-group">
+                <button class="btn btn-sm btn-outline" onclick="viewUserPolls('${user.id}', '${(user.username || user.email).replace(/'/g, "\\'")}')">📋 Посты</button>
+                ${user.isBanned
+                            ? `<button class="btn btn-sm btn-success" onclick="unbanUser('${user.id}')">Разбанить</button>`
+                            : `<button class="btn btn-sm btn-danger" onclick="banUser('${user.id}')">Забанить</button>`
+                        }
+                <button class="btn btn-sm btn-warning" onclick="genPassword('${user.id}', '${user.email.replace(/'/g, "\\'")}')">🔑</button>
+              </div>
+            </td>
+          `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <div class="empty-text">Ошибка загрузки</div>
+          </div>
+        `;
+            }
+        }
+
+        function viewUserPolls(userId, username) {
+            window.location.href = `user-polls.html?userId=${userId}&name=${encodeURIComponent(username)}`;
+        }
+
+        async function banUser(userId) {
+            showModal('Заблокировать пользователя?', '<p>Пользователь потеряет доступ к платформе.</p>', [
+                { text: 'Отмена', className: 'btn-outline', onClick: () => { } },
+                {
+                    text: 'Заблокировать',
+                    className: 'btn-danger',
+                    onClick: async () => {
+                        try {
+                            await API.banUser(userId);
+                            showToast('Пользователь заблокирован', 'success');
+                            loadUsers();
+                        } catch { showToast('Ошибка', 'error'); }
+                    }
+                }
+            ]);
+        }
+
+        async function unbanUser(userId) {
+            try {
+                await API.unbanUser(userId);
+                showToast('Пользователь разблокирован', 'success');
+                loadUsers();
+            } catch { showToast('Ошибка', 'error'); }
+        }
+
+        async function genPassword(userId, email) {
+            showModal(
+                'Сгенерировать пароль?',
+                `<p>Будет создан новый пароль для <strong>${email}</strong>.</p>`,
+                [
+                    { text: 'Отмена', className: 'btn-outline', onClick: () => { } },
+                    {
+                        text: 'Сгенерировать',
+                        className: 'btn-primary',
+                        onClick: async () => {
+                            try {
+                                const data = await API.generatePassword(userId);
+                                showModal(
+                                    'Новый пароль',
+                                    `<p>Новый пароль для <strong>${email}</strong>:</p>
+                   <div style="background:var(--bg-input); padding:12px 16px; border-radius:8px; margin-top:12px; font-family:monospace; font-size:18px; letter-spacing:2px; text-align:center; user-select:all;">
+                     ${data.password}
+                   </div>
+                   <p style="color:var(--text-muted); margin-top:8px; font-size:12px;">Скопируйте и передайте пользователю</p>`,
+                                    [{ text: 'Закрыть', className: 'btn-outline', onClick: () => { } }]
+                                );
+                            } catch { showToast('Ошибка генерации', 'error'); }
+                        }
+                    }
+                ]
+            );
+        }
+
+        loadUsers();
+    </script>
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('visible');
+        }
+    </script>
+</body>
+
+</html>

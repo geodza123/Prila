@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote Admin — DEMO</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .demo-badge {
+            position: fixed;
+            top: 12px;
+            right: 16px;
+            background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+            color: #fff;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            z-index: 999;
+            letter-spacing: 1px;
+        }
+
+        .tab-content {
+            display: none
+        }
+
+        .tab-content.active {
+            display: block
+        }
+    </style>
+</head>
+
+<body>
+    <div class="demo-badge">DEMO</div>
+
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <span class="logo">🛡️ PhotoVote</span>
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </header>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+            <ul class="sidebar-nav">
+                <li><a href="#" class="active" onclick="showTab('dashboard',this)"><span class="nav-icon">📊</span>
+                        Дашборд</a></li>
+                <li><a href="#" onclick="showTab('users',this)"><span class="nav-icon">👥</span> Пользователи</a></li>
+                <li><a href="#" onclick="showTab('user-polls',this)"><span class="nav-icon">📋</span> Посты юзера</a>
+                </li>
+                <li><a href="#" onclick="showTab('reports',this)"><span class="nav-icon">🚩</span> Жалобы</a></li>
+            </ul>
+            <div class="sidebar-logout"><button onclick="alert('Выход')">Выйти</button></div>
+        </aside>
+
+        <main class="main">
+
+            <!-- ===== DASHBOARD ===== -->
+            <div id="tab-dashboard" class="tab-content active">
+                <div class="page-header">
+                    <h1>Дашборд</h1>
+                    <p>Обзор ключевых метрик платформы</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(59,130,246,.15);color:#3B82F6">👥</div>
+                        <div class="stat-value">1,247</div>
+                        <div class="stat-label">Пользователи</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(139,92,246,.15);color:#8B5CF6">📋</div>
+                        <div class="stat-value">3,582</div>
+                        <div class="stat-label">Опросы</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(16,185,129,.15);color:#10B981">✅</div>
+                        <div class="stat-value">28,419</div>
+                        <div class="stat-label">Голоса</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(239,68,68,.15);color:#EF4444">🚩</div>
+                        <div class="stat-value">7</div>
+                        <div class="stat-label">Жалобы</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(16,185,129,.15);color:#10B981">⚡</div>
+                        <div class="stat-value">342</div>
+                        <div class="stat-label">Активных 24ч</div>
+                    </div>
+                </div>
+                <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+                    <a href="#" class="stat-card" style="cursor:pointer;text-decoration:none"
+                        onclick="showTab('users',document.querySelectorAll('.sidebar-nav a')[1])">
+                        <div style="display:flex;align-items:center;gap:12px"><span style="font-size:28px">👥</span>
+                            <div>
+                                <div style="font-weight:600;font-size:15px;color:var(--text-primary)">Пользователи</div>
+                                <div style="font-size:12px;color:var(--text-muted)">Поиск, бан/разбан, пароли</div>
+                            </div>
+                        </div>
+                    </a>
+                    <a href="#" class="stat-card" style="cursor:pointer;text-decoration:none"
+                        onclick="showTab('reports',document.querySelectorAll('.sidebar-nav a')[3])">
+                        <div style="display:flex;align-items:center;gap:12px"><span style="font-size:28px">🚩</span>
+                            <div>
+                                <div style="font-weight:600;font-size:15px;color:var(--text-primary)">Жалобы</div>
+                                <div style="font-size:12px;color:var(--text-muted)">Модерация контента</div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ===== USERS ===== -->
+            <div id="tab-users" class="tab-content">
+                <div class="page-header">
+                    <h1>Пользователи</h1>
+                    <p>Управление аккаунтами и доступом</p>
+                </div>
+                <div class="table-wrapper">
+                    <div class="table-toolbar">
+                        <input type="text" class="search-input" placeholder="Поиск по имени или email...">
+                        <button class="btn btn-primary">Найти</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Пользователь</th>
+                                <th>Роль</th>
+                                <th>Статус</th>
+                                <th>Опросов</th>
+                                <th>Жалоб</th>
+                                <th>Дата</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-label="">
+                                    <div class="user-info">
+                                        <div class="user-avatar">А</div>
+                                        <div>
+                                            <div class="user-name">Админ</div>
+                                            <div class="user-email">admin@photovote.app</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Роль"><span class="badge badge-accent">admin</span></td>
+                                <td data-label="Статус"><span class="badge badge-success">Активен</span></td>
+                                <td data-label="Опросов">12</td>
+                                <td data-label="Жалоб">0</td>
+                                <td data-label="Дата" style="color:var(--text-muted)">15.01.2026</td>
+                                <td data-label="">
+                                    <div class="btn-group"><button class="btn btn-sm btn-outline"
+                                            onclick="showTab('user-polls',document.querySelectorAll('.sidebar-nav a')[2])">📋</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td data-label="">
+                                    <div class="user-info">
+                                        <div class="user-avatar">М</div>
+                                        <div>
+                                            <div class="user-name">Мария Иванова</div>
+                                            <div class="user-email">maria@gmail.com</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Роль"><span class="badge badge-muted">user</span></td>
+                                <td data-label="Статус"><span class="badge badge-success">Активен</span></td>
+                                <td data-label="Опросов">28</td>
+                                <td data-label="Жалоб">0</td>
+                                <td data-label="Дата" style="color:var(--text-muted)">20.01.2026</td>
+                                <td data-label="">
+                                    <div class="btn-group"><button class="btn btn-sm btn-outline">📋</button><button
+                                            class="btn btn-sm btn-danger">Бан</button><button
+                                            class="btn btn-sm btn-warning">🔑</button></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td data-label="">
+                                    <div class="user-info">
+                                        <div class="user-avatar">Д</div>
+                                        <div>
+                                            <div class="user-name">Денис Петров</div>
+                                            <div class="user-email">denis@inbox.ru</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Роль"><span class="badge badge-muted">user</span></td>
+                                <td data-label="Статус"><span class="badge badge-success">Активен</span></td>
+                                <td data-label="Опросов">15</td>
+                                <td data-label="Жалоб"><span style="color:var(--danger);font-weight:600">3</span></td>
+                                <td data-label="Дата" style="color:var(--text-muted)">02.02.2026</td>
+                                <td data-label="">
+                                    <div class="btn-group"><button class="btn btn-sm btn-outline">📋</button><button
+                                            class="btn btn-sm btn-danger">Бан</button><button
+                                            class="btn btn-sm btn-warning">🔑</button></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td data-label="">
+                                    <div class="user-info">
+                                        <div class="user-avatar">С</div>
+                                        <div>
+                                            <div class="user-name">Спаммер228</div>
+                                            <div class="user-email">spam@trash.net</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Роль"><span class="badge badge-muted">user</span></td>
+                                <td data-label="Статус"><span class="badge badge-danger">Забанен</span></td>
+                                <td data-label="Опросов">47</td>
+                                <td data-label="Жалоб"><span style="color:var(--danger);font-weight:600">12</span></td>
+                                <td data-label="Дата" style="color:var(--text-muted)">10.02.2026</td>
+                                <td data-label="">
+                                    <div class="btn-group"><button class="btn btn-sm btn-outline">📋</button><button
+                                            class="btn btn-sm btn-success">Разбан</button><button
+                                            class="btn btn-sm btn-warning">🔑</button></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== USER POLLS ===== -->
+            <div id="tab-user-polls" class="tab-content">
+                <div class="page-header">
+                    <h1>Посты: Денис Петров</h1>
+                    <p><a href="#" onclick="showTab('users',document.querySelectorAll('.sidebar-nav a')[1])">← Назад</a>
+                    </p>
+                </div>
+                <div class="poll-card">
+                    <div class="poll-header">
+                        <div>
+                            <div class="poll-title">Лучшее фото заката 🌅</div>
+                            <div class="poll-meta"><span>📁 Природа</span><span>📅 15.02.2026</span><span>✅
+                                    active</span></div>
+                        </div>
+                        <div class="btn-group"><button class="btn btn-sm btn-danger">🚫 Скрыть</button><button
+                                class="btn btn-sm btn-outline">❌ Отклонить</button></div>
+                    </div>
+                    <div class="poll-options">
+                        <div class="poll-option"><span>Фото 1 — Горы</span><span class="vote-count">142</span></div>
+                        <div class="poll-option"><span>Фото 2 — Море</span><span class="vote-count">89</span></div>
+                        <div class="poll-option"><span>Фото 3 — Город</span><span class="vote-count">56</span></div>
+                    </div>
+                    <div class="poll-meta"><span>🗳️ 287 голосов</span><span>🚩 0 жалоб</span><span>⭐ 23
+                            избранных</span></div>
+                </div>
+                <div class="poll-card">
+                    <div class="poll-header">
+                        <div>
+                            <div class="poll-title">Кот или пёс? 🐱🐶</div>
+                            <div class="poll-meta"><span>📁 Животные</span><span>📅 12.02.2026</span><span
+                                    class="badge badge-danger">Скрыт</span></div>
+                        </div>
+                        <div class="btn-group"><button class="btn btn-sm btn-success">✅ Одобрить</button><button
+                                class="btn btn-sm btn-outline">❌ Отклонить</button></div>
+                    </div>
+                    <div class="poll-options">
+                        <div class="poll-option"><span>🐱 Кот</span><span class="vote-count">521</span></div>
+                        <div class="poll-option"><span>🐶 Пёс</span><span class="vote-count">487</span></div>
+                    </div>
+                    <div class="poll-meta"><span>🗳️ 1008 голосов</span><span>🚩 3 жалоб</span><span>⭐ 45
+                            избранных</span></div>
+                </div>
+            </div>
+
+            <!-- ===== REPORTS ===== -->
+            <div id="tab-reports" class="tab-content">
+                <div class="page-header">
+                    <h1>Жалобы</h1>
+                    <p>Модерация контента</p>
+                </div>
+                <div class="table-wrapper">
+                    <div class="filter-bar">
+                        <button class="filter-btn active">🟡 Ожидают</button>
+                        <button class="filter-btn">✅ Решены</button>
+                        <button class="filter-btn">❌ Отклонены</button>
+                        <button class="filter-btn">Все</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Статус</th>
+                                <th>Причина</th>
+                                <th>Опрос</th>
+                                <th>Автор</th>
+                                <th>Дата</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-label="Статус"><span class="badge badge-warning">Ожидает</span></td>
+                                <td data-label="Причина" style="font-weight:500">Спам</td>
+                                <td data-label="Опрос"><a href="#" style="font-weight:500">Купи iPhone за 1$!!!</a></td>
+                                <td data-label="Автор">
+                                    <div class="user-info">
+                                        <div class="user-avatar" style="width:28px;height:28px;font-size:11px">М</div>
+                                        <span style="font-size:13px">Мария</span>
+                                    </div>
+                                </td>
+                                <td data-label="Дата" style="color:var(--text-muted);font-size:13px">20.02.2026</td>
+                                <td data-label="">
+                                    <div class="btn-group"><button
+                                            class="btn btn-sm btn-outline">Отклонить</button><button
+                                            class="btn btn-sm btn-warning">Предупр.</button><button
+                                            class="btn btn-sm btn-danger">Бан</button></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td data-label="Статус"><span class="badge badge-warning">Ожидает</span></td>
+                                <td data-label="Причина" style="font-weight:500">Оскорбление</td>
+                                <td data-label="Опрос"><a href="#" style="font-weight:500">Ваши фото — мусор</a></td>
+                                <td data-label="Автор">
+                                    <div class="user-info">
+                                        <div class="user-avatar" style="width:28px;height:28px;font-size:11px">О</div>
+                                        <span style="font-size:13px">Ольга</span>
+                                    </div>
+                                </td>
+                                <td data-label="Дата" style="color:var(--text-muted);font-size:13px">19.02.2026</td>
+                                <td data-label="">
+                                    <div class="btn-group"><button
+                                            class="btn btn-sm btn-outline">Отклонить</button><button
+                                            class="btn btn-sm btn-warning">Предупр.</button><button
+                                            class="btn btn-sm btn-danger">Бан</button></div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td data-label="Статус"><span class="badge badge-warning">Ожидает</span></td>
+                                <td data-label="Причина" style="font-weight:500">Фото 18+</td>
+                                <td data-label="Опрос"><a href="#" style="font-weight:500">Лучший вид из окна</a></td>
+                                <td data-label="Автор">
+                                    <div class="user-info">
+                                        <div class="user-avatar" style="width:28px;height:28px;font-size:11px">Д</div>
+                                        <span style="font-size:13px">Денис</span>
+                                    </div>
+                                </td>
+                                <td data-label="Дата" style="color:var(--text-muted);font-size:13px">18.02.2026</td>
+                                <td data-label="">
+                                    <div class="btn-group"><button
+                                            class="btn btn-sm btn-outline">Отклонить</button><button
+                                            class="btn btn-sm btn-warning">Предупр.</button><button
+                                            class="btn btn-sm btn-danger">Бан</button></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        function showTab(id, el) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+            document.getElementById('tab-' + id).classList.add('active');
+            if (el) el.classList.add('active');
+            // Close sidebar on mobile
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('overlay').classList.remove('visible');
+        }
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('visible');
+        }
+    </script>
+</body>
+
+</html>

@@ -17,6 +17,8 @@ model User {
   phone     String?  // Optional - for future SMS verification
   username  String?
   avatar    String?
+  role      String   @default("user") // "user" | "admin"
+  isBanned  Boolean  @default(false) @map("is_banned")
   xp        Int      @default(0)
   level     Int      @default(1)
   createdAt DateTime @default(now())
@@ -25,6 +27,7 @@ model User {
   polls     Poll[]
   votes     Vote[]
   favorites Favorite[]
+  reports   Report[]
 
   // Follow relationships
   followers Follow[] @relation("following") // Users who follow this user
@@ -58,6 +61,7 @@ model Poll {
   category   String
   imageUrl   String?   @map("image_url")
   isOfficial Boolean   @default(false) @map("is_official")
+  isHidden   Boolean   @default(false) @map("is_hidden")
   status     String    @default("active")
   endsAt     DateTime? @map("ends_at")
   createdAt  DateTime  @default(now()) @map("created_at")
@@ -69,6 +73,7 @@ model Poll {
   options    PollOption[]
   votes      Vote[]
   favorites  Favorite[]
+  reports    Report[]
 
   @@index([category])
   @@index([status])
@@ -144,4 +149,23 @@ model Follow {
   @@index([followerId])
   @@index([followingId])
   @@map("follows")
+}
+
+// Report model — жалобы на посты
+model Report {
+  id        String   @id @default(uuid())
+  reason    String
+  status    String   @default("pending") // pending | resolved | dismissed
+  createdAt DateTime @default(now()) @map("created_at")
+
+  pollId    String   @map("poll_id")
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([pollId])
+  @@index([userId])
+  @@index([status])
+  @@map("reports")
 }

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhotoVote Admin — Посты пользователя</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <header class="mobile-header">
+    <span class="logo">🛡️ PhotoVote</span>
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+  </header>
+  <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="nav-icon">📊</span> Дашборд</a></li>
+        <li><a href="users.html" class="active"><span class="nav-icon">👥</span> Пользователи</a></li>
+        <li><a href="reports.html"><span class="nav-icon">🚩</span> Жалобы</a></li>
+      </ul>
+      <div class="sidebar-logout">
+        <button onclick="API.logout()">Выйти</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-header">
+        <h1 id="page-title">Посты пользователя</h1>
+        <p><a href="users.html">← Назад к пользователям</a></p>
+      </div>
+
+      <div id="content">
+        <div class="spinner"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="api.js"></script>
+  <script>
+    requireAuth();
+
+    const params = new URLSearchParams(window.location.search);
+    const userId = params.get('userId');
+    const userName = params.get('name') || 'Пользователь';
+
+    document.getElementById('page-title').textContent = `Посты: ${decodeURIComponent(userName)}`;
+
+    async function loadPolls() {
+      const container = document.getElementById('content');
+
+      if (!userId) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-text">userId не указан</div></div>';
+        return;
+      }
+
+      try {
+        const data = await API.getUserPolls(userId);
+        const polls = data.polls || [];
+
+        if (polls.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">📋</div>
+              <div class="empty-text">У пользователя нет опросов</div>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = polls.map(poll => `
+          <div class="poll-card" id="poll-${poll.id}">
+            <div class="poll-header">
+              <div>
+                <div class="poll-title">${poll.title}</div>
+                <div class="poll-meta">
+                  <span>📁 ${poll.category}</span>
+                  <span>📅 ${formatDate(poll.createdAt)}</span>
+                  <span>👁️ ${poll.status}</span>
+                  ${poll.isHidden ? '<span class="badge badge-danger">Скрыт</span>' : ''}
+                </div>
+              </div>
+              <div class="btn-group">
+                ${poll.isHidden
+            ? `<button class="btn btn-sm btn-success" onclick="moderate('${poll.id}', 'approve')">✅ Одобрить</button>`
+            : `<button class="btn btn-sm btn-danger" onclick="moderate('${poll.id}', 'hide')">🚫 Скрыть</button>`
+          }
+                <button class="btn btn-sm btn-outline" onclick="moderate('${poll.id}', 'reject')">❌ Отклонить</button>
+              </div>
+            </div>
+
+            ${poll.imageUrl ? `<img src="${poll.imageUrl}" style="width:100%; max-height:200px; object-fit:cover; border-radius:8px; margin-bottom:12px;">` : ''}
+
+            <div class="poll-options">
+              ${(poll.options || []).map(opt => `
+                <div class="poll-option">
+                  <span>${opt.text}</span>
+                  <span class="vote-count">${opt.votesCount} голосов</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="poll-meta">
+              <span>🗳️ ${poll._count?.votes || 0} голосов</span>
+              <span>🚩 ${poll._count?.reports || 0} жалоб</span>
+              <span>⭐ ${poll._count?.favorites || 0} избранных</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <div class="empty-text">Ошибка загрузки</div>
+          </div>
+        `;
+      }
+    }
+
+    async function moderate(pollId, action) {
+      const labels = { approve: 'одобрен', reject: 'отклонён', hide: 'скрыт' };
+      try {
+        await API.moderatePoll(pollId, action);
+        showToast(`Пост ${labels[action]}`, 'success');
+        loadPolls();
+      } catch {
+        showToast('Ошибка модерации', 'error');
+      }
+    }
+
+    loadPolls();
+  </script>
+  <script>
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay').classList.toggle('visible');
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote Admin — Жалобы</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="mobile-header">
+        <span class="logo">🛡️ PhotoVote</span>
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </header>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><span class="nav-icon">📊</span> Дашборд</a></li>
+                <li><a href="users.html"><span class="nav-icon">👥</span> Пользователи</a></li>
+                <li><a href="reports.html" class="active"><span class="nav-icon">🚩</span> Жалобы</a></li>
+            </ul>
+            <div class="sidebar-logout">
+                <button onclick="API.logout()">Выйти</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="page-header">
+                <h1>Жалобы</h1>
+                <p>Модерация контента и обработка жалоб</p>
+            </div>
+
+            <div class="table-wrapper">
+                <div class="filter-bar" id="filters">
+                    <button class="filter-btn active" data-status="pending" onclick="filterReports('pending', this)">🟡
+                        Ожидают</button>
+                    <button class="filter-btn" data-status="resolved" onclick="filterReports('resolved', this)">✅
+                        Решены</button>
+                    <button class="filter-btn" data-status="dismissed" onclick="filterReports('dismissed', this)">❌
+                        Отклонены</button>
+                    <button class="filter-btn" data-status="" onclick="filterReports('', this)">Все</button>
+                </div>
+
+                <div id="content">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        requireAuth();
+
+        let currentStatus = 'pending';
+
+        const REASON_LABELS = {
+            spam: 'Спам',
+            offensive: 'Оскорбление',
+            inappropriate_photo: 'Неприемлемое фото',
+            other: 'Другое',
+        };
+
+        const STATUS_MAP = {
+            pending: { label: 'Ожидает', badge: 'badge-warning' },
+            resolved: { label: 'Решена', badge: 'badge-success' },
+            dismissed: { label: 'Отклонена', badge: 'badge-muted' },
+        };
+
+        function filterReports(status, btn) {
+            currentStatus = status;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            loadReports();
+        }
+
+        async function loadReports() {
+            const container = document.getElementById('content');
+            container.innerHTML = '<div class="spinner"></div>';
+
+            try {
+                const data = await API.getReports(currentStatus || undefined);
+                const reports = data.reports || [];
+
+                if (reports.length === 0) {
+                    container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">✅</div>
+              <div class="empty-text">Нет жалоб</div>
+            </div>
+          `;
+                    return;
+                }
+
+                container.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Статус</th>
+                <th>Причина</th>
+                <th>Опрос</th>
+                <th>Автор жалобы</th>
+                <th>Дата</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="reports-body"></tbody>
+          </table>
+        `;
+
+                const tbody = document.getElementById('reports-body');
+                reports.forEach(report => {
+                    const statusInfo = STATUS_MAP[report.status] || { label: report.status, badge: 'badge-muted' };
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+            <td data-label="Статус"><span class="badge ${statusInfo.badge}">${statusInfo.label}</span></td>
+            <td data-label="Причина" style="font-weight:500;">${REASON_LABELS[report.reason] || report.reason}</td>
+            <td data-label="Опрос">
+              ${report.poll
+                            ? `<a href="user-polls.html?userId=${report.poll.userId}" style="font-weight:500;">${report.poll.title}</a>`
+                            : '<span style="color:var(--text-muted);">Удалён</span>'
+                        }
+            </td>
+            <td data-label="Автор">
+              <div class="user-info">
+                <div class="user-avatar" style="width:28px;height:28px;font-size:11px;">${report.user ? initials(report.user.username, report.user.email) : '?'}</div>
+                <span style="font-size:13px;">${report.user ? (report.user.username || report.user.email) : 'Неизвестно'}</span>
+              </div>
+            </td>
+            <td data-label="Дата" style="color:var(--text-muted); font-size:13px;">${formatDate(report.createdAt)}</td>
+            <td data-label="">
+              ${report.status === 'pending' ? `
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline" onclick="resolve('${report.id}', 'dismiss')">Отклонить</button>
+                  <button class="btn btn-sm btn-warning" onclick="resolve('${report.id}', 'warn')">Предупредить</button>
+                  <button class="btn btn-sm btn-danger" onclick="resolve('${report.id}', 'ban')">Забанить</button>
+                </div>
+              ` : `<span style="color:var(--text-muted); font-size:13px;">—</span>`}
+            </td>
+          `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <div class="empty-text">Ошибка загрузки</div>
+          </div>
+        `;
+            }
+        }
+
+        async function resolve(reportId, action) {
+            const labels = { dismiss: 'Отклонить жалобу', warn: 'Предупредить и скрыть пост', ban: 'Забанить автора и скрыть пост' };
+            const types = { dismiss: 'btn-outline', warn: 'btn-warning', ban: 'btn-danger' };
+
+            showModal('Обработать жалобу', `<p>${labels[action]}?</p>`, [
+                { text: 'Отмена', className: 'btn-outline', onClick: () => { } },
+                {
+                    text: 'Подтвердить',
+                    className: types[action],
+                    onClick: async () => {
+                        try {
+                            await API.resolveReport(reportId, action);
+                            showToast('Жалоба обработана', 'success');
+                            loadReports();
+                        } catch { showToast('Ошибка', 'error'); }
+                    }
+                }
+            ]);
+        }
+
+        loadReports();
+    </script>
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('visible');
+        }
+    </script>
+</body>
+
+</html>

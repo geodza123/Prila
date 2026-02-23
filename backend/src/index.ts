@@ -1,6 +1,8 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import multipart from '@fastify/multipart'
+import fastifyStatic from '@fastify/static'
+import path from 'path'
 import { prisma } from './lib/prisma'
 
 // Import routes
@@ -12,6 +14,7 @@ import profileRoutes from './routes/profile.routes'
 import uploadRoutes from './routes/upload.routes'
 import followsRoutes from './routes/follows.routes'
 import usersRoutes from './routes/users.routes'
+import adminRoutes from './routes/admin.routes'
 
 const PORT = parseInt(process.env.PORT || '3000')
 const HOST = process.env.HOST || '0.0.0.0'
@@ -66,6 +69,14 @@ app.register(profileRoutes, { prefix: '/api/profile' })
 app.register(uploadRoutes, { prefix: '/api/upload' })
 app.register(followsRoutes, { prefix: '/api/follows' })
 app.register(usersRoutes, { prefix: '/api/users' })
+app.register(adminRoutes, { prefix: '/api/admin' })
+
+// Serve admin panel static files
+app.register(fastifyStatic, {
+  root: path.join(__dirname, '..', 'admin-panel'),
+  prefix: '/admin-panel/',
+  decorateReply: false,
+})
 
 // Global error handler
 app.setErrorHandler((error, _request, reply) => {
