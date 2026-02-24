@@ -189,8 +189,33 @@ export class AdminService {
 
     /** Создать жалобу (вызывается из мобильного API) */
     async createReport(userId: string, pollId: string, reason: string) {
-        return prisma.report.create({
+        // Проверяем, существует ли уже жалоба от этого пользователя
+        const existingReport = await prisma.report.findFirst({
+            where: { userId, pollId }
+        })
+
+        if (existingReport) {
+            throw new Error('Вы уже жаловались на этот опрос')
+        }
+
+        const report = await prisma.report.create({
             data: { userId, pollId, reason },
         })
+
+        // Проверяем общее количество жалоб на этот пост
+        const totalReports = await prisma.report.count({
+            where: { pollId }
+        })
+
+        // Автоматически скрываем пост, если жалоб >= 3 (например, пока поставим 3 для продакшена)
+        const REPORT_THRESHOLD = 3
+        if (totalReports >= REPORT_THRESHOLD) {
+            await prisma.poll.update({
+                where: { id: pollId },
+                data: { isHidden: true }
+            })
+        }
+
+        return report
     }
 }
