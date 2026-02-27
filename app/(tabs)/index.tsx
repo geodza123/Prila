@@ -1,10 +1,12 @@
 import FeedHeader from '@/components/FeedHeader';
 import FilterModal, { FilterOptions } from '@/components/FilterModal';
 import PollCard from '@/components/PollCard';
+import PredictionCard from '@/components/PredictionCard';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
 import { useAddFavorite, usePolls, useRemoveFavorite, useVote } from '@/hooks/usePolls';
+import { Prediction, usePlaceBet, usePredictions, useResolvePrediction } from '@/hooks/usePredictions';
 import { Poll, PollFilters } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -12,6 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   FlatList,
   RefreshControl,
@@ -23,10 +26,11 @@ import {
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
+
 export default function FeedScreen() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
-  const [activeTab, setActiveTab] = useState<'poll' | 'quiz' | 'following'>('poll');
+  const [activeTab, setActiveTab] = useState<'poll' | 'knowledge' | 'predictions' | 'following'>('poll');
   const [filters, setFilters] = useState<PollFilters>({});
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -42,6 +46,19 @@ export default function FeedScreen() {
     isRefetching,
   } = usePolls(filters);
 
+  // Все опросы видны в ленте — PollCard сам управляет таймером смены голоса
+  const filteredPolls = polls;
+
+  // Predictions
+  const {
+    data: predictions,
+    isLoading: isPredictionsLoading,
+    refetch: refetchPredictions,
+    isRefetching: isPredictionsRefetching,
+  } = usePredictions();
+  const placeBetMutation = usePlaceBet();
+  const resolveMutation = useResolvePrediction();
+
   // Mutations
   const voteMutation = useVote();
   const addFavoriteMutation = useAddFavorite();
@@ -49,11 +66,14 @@ export default function FeedScreen() {
   const followMutation = useFollowUser();
   const unfollowMutation = useUnfollowUser();
 
-  const handleTabChange = (tab: 'poll' | 'quiz' | 'following') => {
+  const handleTabChange = (tab: 'poll' | 'knowledge' | 'predictions' | 'following') => {
     setActiveTab(tab);
-    // Update filters based on tab
-    if (tab === 'quiz') {
-      setFilters({ isOfficial: true });
+    if (tab === 'knowledge') {
+      // Факты + загадки объединены через categories[]
+      setFilters({ categories: ['didyouknow', 'riddle'], isOfficial: true, type: 'quiz' });
+    } else if (tab === 'predictions') {
+      // Пари отображаются через отдельный API (не polls)
+      setFilters({});
     } else if (tab === 'following') {
       setFilters({ followingOnly: true });
     } else {
@@ -63,7 +83,6 @@ export default function FeedScreen() {
     try {
       flatListRef.current?.scrollToIndex({ index: 0, animated: false });
     } catch {
-      // Ignore scroll errors
     }
   };
 
@@ -103,26 +122,24 @@ export default function FeedScreen() {
   }, [voteMutation, refreshUser]);
 
   const handleFavorite = useCallback((pollId: string) => {
-    // Find current poll to check if already favorited
-    const poll = polls?.find(p => p.id === pollId);
+    const poll = filteredPolls?.find(p => p.id === pollId);
 
     if (poll?.isFavorite) {
       removeFavoriteMutation.mutate(pollId);
     } else {
       addFavoriteMutation.mutate(pollId);
     }
-  }, [polls, addFavoriteMutation, removeFavoriteMutation]);
+  }, [filteredPolls, addFavoriteMutation, removeFavoriteMutation]);
 
   const handleFollow = useCallback((userId: string) => {
-    // Find poll by creator to check if already following
-    const poll = polls?.find(p => p.creator?.id === userId);
+    const poll = filteredPolls?.find(p => p.creator?.id === userId);
 
     if (poll?.creator?.isFollowing) {
       unfollowMutation.mutate(userId);
     } else {
       followMutation.mutate(userId);
     }
-  }, [polls, followMutation, unfollowMutation]);
+  }, [filteredPolls, followMutation, unfollowMutation]);
 
   const handleCreatorPress = useCallback((userId: string) => {
     router.push(`/user/${userId}`);
@@ -138,12 +155,26 @@ export default function FeedScreen() {
     itemVisiblePercentThreshold: 50,
   }).current;
 
-  // Provide layout info to prevent scroll position jumps
-  const getItemLayout = useCallback((_: any, index: number) => ({
-    length: SCREEN_HEIGHT,
-    offset: SCREEN_HEIGHT * index,
-    index,
-  }), []);
+
+  const handlePlaceBet = useCallback((predictionId: string, optionId: string, amount: number) => {
+    placeBetMutation.mutate(
+      { predictionId, optionId, amount },
+      {
+        onSuccess: () => refetchPredictions(),
+        onError: (err: any) => Alert.alert('Ошибка', err.response?.data?.error || err.message || 'Не удалось поставить'),
+      }
+    );
+  }, [placeBetMutation, refetchPredictions]);
+
+  const handleResolvePrediction = useCallback((predictionId: string, winnerOptionId: string) => {
+    resolveMutation.mutate(
+      { predictionId, winnerOptionId },
+      {
+        onSuccess: () => refetchPredictions(),
+        onError: (err: any) => Alert.alert('Ошибка', err.response?.data?.error || err.message || 'Не удалось резолвить'),
+      }
+    );
+  }, [resolveMutation, refetchPredictions]);
 
   const renderPollItem = useCallback(({ item }: { item: Poll }) => (
     <PollCard
@@ -156,6 +187,16 @@ export default function FeedScreen() {
       currentUserId={user?.id}
     />
   ), [handleVote, handleFavorite, handleFollow, handleCreatorPress, voteMutation.isPending, user?.id]);
+
+  const renderPredictionItem = useCallback(({ item }: { item: Prediction }) => (
+    <PredictionCard
+      prediction={item}
+      onPlaceBet={handlePlaceBet}
+      onResolve={handleResolvePrediction}
+      currentUserId={user?.id}
+      isBetting={placeBetMutation.isPending}
+    />
+  ), [handlePlaceBet, handleResolvePrediction, user?.id, placeBetMutation.isPending]);
 
   // Loading state
   if (isLoading) {
@@ -199,8 +240,58 @@ export default function FeedScreen() {
     );
   }
 
+  // Пари — отдельная лента (проверяем ДО empty polls, чтобы не рендерить polls FlatList)
+  if (activeTab === 'predictions') {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <FeedHeader
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          onFilterPress={handleFilterPress}
+        />
+        {isPredictionsLoading ? (
+          <View style={styles.centerContainer}>
+            <ActivityIndicator size="large" color={BrandColors.primary} />
+            <Text style={styles.loadingText}>Загрузка пари...</Text>
+          </View>
+        ) : !predictions || predictions.length === 0 ? (
+          <View style={styles.centerContainer}>
+            <Ionicons name="trophy-outline" size={64} color={BrandColors.gray} />
+            <Text style={styles.emptyText}>Пари пока нет</Text>
+            <Text style={styles.emptySubtext}>Создайте первое пари!</Text>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={() => router.push('/create-prediction' as any)}
+            >
+              <Ionicons name="add" size={20} color={BrandColors.white} />
+              <Text style={styles.retryButtonText}>Создать пари</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <FlatList
+            key="predictions-list"
+            data={predictions}
+            renderItem={renderPredictionItem}
+            keyExtractor={(item: Prediction) => item.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingTop: 100, paddingBottom: 120 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={isPredictionsRefetching}
+                onRefresh={refetchPredictions}
+                tintColor={BrandColors.primary}
+                colors={[BrandColors.primary]}
+              />
+            }
+          />
+        )}
+      </View>
+    );
+  }
+
   // Empty state
-  if (!polls || polls.length === 0) {
+  if (!filteredPolls || filteredPolls.length === 0) {
     return (
       <View style={styles.container}>
         <StatusBar style="light" />
@@ -229,6 +320,7 @@ export default function FeedScreen() {
     );
   }
 
+
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
@@ -242,23 +334,19 @@ export default function FeedScreen() {
 
       {/* Vertical Feed */}
       <FlatList
+        key="polls-list"
         ref={flatListRef}
-        data={polls}
+        data={filteredPolls}
         renderItem={renderPollItem}
         keyExtractor={(item) => item.id}
-        getItemLayout={getItemLayout}
-        extraData={currentIndex}
-        pagingEnabled
         showsVerticalScrollIndicator={false}
-        snapToInterval={SCREEN_HEIGHT}
-        snapToAlignment="start"
-        decelerationRate="fast"
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         removeClippedSubviews={false}
-        maxToRenderPerBatch={2}
-        windowSize={3}
-        initialNumToRender={2}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        initialNumToRender={3}
+        contentContainerStyle={{ paddingTop: 100, paddingBottom: 120 }}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}

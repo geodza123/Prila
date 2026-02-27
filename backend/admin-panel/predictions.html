@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote Admin — Пари</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="mobile-header">
+        <span class="logo">🛡️ PhotoVote</span>
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </header>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><span class="nav-icon">📊</span> Дашборд</a></li>
+                <li><a href="users.html"><span class="nav-icon">👥</span> Пользователи</a></li>
+                <li><a href="reports.html"><span class="nav-icon">🚩</span> Жалобы</a></li>
+                <li><a href="communities.html"><span class="nav-icon">🏘️</span> Сообщества</a></li>
+                <li><a href="knowledge.html"><span class="nav-icon">💡</span> Знания</a></li>
+                <li><a href="predictions.html" class="active"><span class="nav-icon">🎯</span> Пари</a></li>
+            </ul>
+            <div class="sidebar-logout">
+                <button onclick="API.logout()">Выйти</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="page-header">
+                <h1>🎯 Пари (тотализатор)</h1>
+                <p>Создание, управление и резолв пари</p>
+            </div>
+
+            <!-- Форма создания -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h2>Создать пари</h2>
+                <form id="create-form" style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
+                    <div class="form-group">
+                        <label for="title">Заголовок</label>
+                        <input type="text" id="title" placeholder="Пример: ⚽ Кто выиграет Лигу Чемпионов 2026?"
+                            required>
+                    </div>
+
+                    <div id="options-container">
+                        <label>Варианты ответа (2-4)</label>
+                        <div style="display: flex; gap: 12px; margin-top: 8px;">
+                            <input type="text" class="option-input" placeholder="Вариант 1" required style="flex:1">
+                            <input type="text" class="option-input" placeholder="Вариант 2" required style="flex:1">
+                        </div>
+                        <div style="display: flex; gap: 12px; margin-top: 8px;" id="extra-options"></div>
+                        <button type="button" class="btn btn-outline" style="margin-top:8px; font-size:13px;"
+                            onclick="addOption()" id="add-option-btn">+ Добавить вариант</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="deadline">Дедлайн</label>
+                        <input type="datetime-local" id="deadline" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submit-btn">Создать пари</button>
+                    <div class="error-msg" id="form-error" style="display:none;"></div>
+                    <div class="success-msg" id="form-success" style="display:none;"></div>
+                </form>
+            </div>
+
+            <!-- Список пари -->
+            <div class="card">
+                <h2>Все пари</h2>
+                <div id="predictions-list" style="margin-top: 16px;">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        if (!API.getToken()) window.location.href = 'index.html';
+
+        let optionCount = 2;
+
+        function addOption() {
+            if (optionCount >= 4) return;
+            optionCount++;
+            const container = document.getElementById('extra-options');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'option-input';
+            input.placeholder = `Вариант ${optionCount}`;
+            input.style.flex = '1';
+            container.appendChild(input);
+            if (optionCount >= 4) {
+                document.getElementById('add-option-btn').style.display = 'none';
+            }
+        }
+
+        // Создание пари
+        document.getElementById('create-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            const errorEl = document.getElementById('form-error');
+            const successEl = document.getElementById('form-success');
+
+            btn.disabled = true;
+            btn.textContent = 'Создание...';
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
+            try {
+                const title = document.getElementById('title').value;
+                const deadline = document.getElementById('deadline').value;
+                const optionInputs = document.querySelectorAll('.option-input');
+                const options = Array.from(optionInputs).map(i => i.value).filter(v => v.trim());
+
+                if (options.length < 2) throw new Error('Минимум 2 варианта');
+
+                await API.post('/admin/predictions', { title, options, deadline });
+
+                successEl.textContent = '✅ Пари создано!';
+                successEl.style.display = 'block';
+                document.getElementById('title').value = '';
+                document.getElementById('deadline').value = '';
+                optionInputs.forEach(i => i.value = '');
+                loadPredictions();
+            } catch (err) {
+                errorEl.textContent = err.message || 'Ошибка создания';
+                errorEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Создать пари';
+            }
+        });
+
+        // Загрузка списка
+        async function loadPredictions() {
+            const container = document.getElementById('predictions-list');
+            try {
+                const predictions = await API.get('/admin/predictions');
+                if (!predictions.length) {
+                    container.innerHTML = '<p style="color:#888;">Пари пока нет</p>';
+                    return;
+                }
+
+                container.innerHTML = predictions.map(p => {
+                    const statusBadge = p.status === 'active'
+                        ? '<span style="background:#22c55e20;color:#22c55e;padding:2px 10px;border-radius:20px;font-size:12px;">🔥 Активно</span>'
+                        : '<span style="background:#6b728020;color:#9ca3af;padding:2px 10px;border-radius:20px;font-size:12px;">✅ Завершено</span>';
+
+                    const winnerOption = p.status === 'resolved' && p.winnerOptionId
+                        ? p.options.find(o => o.id === p.winnerOptionId)
+                        : null;
+
+                    const optionsHtml = p.options.map(o => {
+                        const isWinner = winnerOption && o.id === winnerOption.id;
+                        const style = isWinner
+                            ? 'background:#22c55e20;border:1px solid #22c55e40;'
+                            : 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);';
+                        return `<span style="display:inline-block;padding:4px 12px;border-radius:8px;font-size:13px;margin:4px 4px 0 0;${style}">
+                            ${isWinner ? '🏆 ' : ''}${o.text} <span style="color:#888;">(${o.totalBets} XP)</span>
+                        </span>`;
+                    }).join('');
+
+                    const deadlineStr = new Date(p.deadline).toLocaleDateString('ru-RU', {
+                        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                    });
+
+                    const resolveBtn = p.status === 'active'
+                        ? `<button class="btn btn-primary" style="font-size:13px;padding:6px 16px;margin-top:12px;" onclick="openResolveModal('${p.id}', ${JSON.stringify(p.options).replace(/"/g, '&quot;')})">🏆 Резолвить</button>
+                           <button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;margin-left:8px;" onclick="viewBets('${p.id}')">👁 Ставки</button>`
+                        : `<button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;" onclick="viewBets('${p.id}')">👁 Ставки</button>`;
+
+                    return `
+                        <div style="padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.08);">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                <strong style="font-size:16px;">${p.title}</strong>
+                                ${statusBadge}
+                            </div>
+                            <div style="color:#888;font-size:13px;margin-bottom:8px;">
+                                Автор: ${p.user?.username || '—'} &nbsp;|&nbsp;
+                                Банк: <span style="color:#a78bfa;font-weight:600;">${p.totalPool} XP</span> &nbsp;|&nbsp;
+                                Ставок: ${p._count?.bets || 0} &nbsp;|&nbsp;
+                                Дедлайн: ${deadlineStr}
+                            </div>
+                            <div>${optionsHtml}</div>
+                            ${winnerOption ? `<div style="margin-top:8px;color:#22c55e;font-size:13px;">Победитель: 🏆 ${winnerOption.text}</div>` : ''}
+                            <div>${resolveBtn}</div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p style="color:#f87171;">Ошибка: ${err.message}</p>`;
+            }
+        }
+
+        //模dalка резолва
+        function openResolveModal(predictionId, options) {
+            const optionsHtml = options.map(o =>
+                `<button class="btn btn-outline" style="width:100%;margin-bottom:8px;text-align:left;padding:12px 16px;" 
+                    onclick="resolvePrediction('${predictionId}', '${o.id}')">
+                    ${o.text} <span style="color:#888;font-size:12px;">(${o.totalBets} XP)</span>
+                </button>`
+            ).join('');
+
+            showModal(
+                '🏆 Выберите победивший вариант',
+                `<p style="color:#888;margin-bottom:16px;font-size:14px;">XP будет автоматически распределён между победителями</p>
+                 <div>${optionsHtml}</div>`,
+                [{ text: 'Отмена', className: 'btn-outline', onClick: () => { } }]
+            );
+        }
+
+        async function resolvePrediction(predictionId, winnerOptionId) {
+            hideModal();
+            try {
+                const result = await API.post(`/admin/predictions/${predictionId}/resolve`, { winnerOptionId });
+                showToast(`✅ Пари завершено! Победителей: ${result.winnersCount}, выплачено: ${result.winnerPool} XP`);
+                loadPredictions();
+            } catch (err) {
+                showToast(err.message || 'Ошибка резолва', 'error');
+            }
+        }
+
+        async function viewBets(predictionId) {
+            try {
+                const bets = await API.get(`/admin/predictions/${predictionId}/bets`);
+                if (!bets.length) {
+                    showModal('👁 Ставки', '<p style="color:#888;">Ставок пока нет</p>',
+                        [{ text: 'Закрыть', className: 'btn-outline', onClick: () => { } }]);
+                    return;
+                }
+
+                const html = bets.map(b =>
+                    `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:14px;">
+                        <span>${b.user?.username || '—'}</span>
+                        <span style="color:#888;">${b.option?.text || '—'}</span>
+                        <span style="color:#a78bfa;font-weight:600;">${b.amount} XP</span>
+                        ${b.payout ? `<span style="color:#22c55e;">+${b.payout} XP</span>` : '<span style="color:#555;">—</span>'}
+                    </div>`
+                ).join('');
+
+                showModal(
+                    `👁 Ставки (${bets.length})`,
+                    `<div style="max-height:400px;overflow-y:auto;">
+                        <div style="display:flex;justify-content:space-between;padding:8px 0;color:#888;font-size:12px;border-bottom:1px solid rgba(255,255,255,0.1);">
+                            <span>Юзер</span><span>Вариант</span><span>Ставка</span><span>Выплата</span>
+                        </div>
+                        ${html}
+                    </div>`,
+                    [{ text: 'Закрыть', className: 'btn-outline', onClick: () => { } }]
+                );
+            } catch (err) {
+                showToast(err.message || 'Ошибка загрузки', 'error');
+            }
+        }
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('open');
+        }
+
+        loadPredictions();
+    </script>
+
+    <style>
+        .success-msg {
+            padding: 12px 16px;
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            border-radius: 8px;
+            color: #4ade80;
+            font-size: 14px;
+        }
+
+        .error-msg {
+            padding: 12px 16px;
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            border-radius: 8px;
+            color: #f87171;
+            font-size: 14px;
+        }
+
+        select,
+        input[type="datetime-local"] {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+        }
+    </style>
+</body>
+
+</html>

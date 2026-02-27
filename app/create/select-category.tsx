@@ -1,17 +1,26 @@
-import React from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import CategoryCard from '@/components/CategoryCard';
-import { CATEGORIES } from '@/types/category';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useCreatePoll } from '@/contexts/CreatePollContext';
+import { mixpanel } from '@/lib/mixpanel';
+import { CATEGORIES } from '@/types/category';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React from 'react';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function SelectCategoryScreen() {
   const router = useRouter();
-  const { setCategory, resetPollData } = useCreatePoll();
+  const { communityId, communityName } = useLocalSearchParams<{ communityId?: string; communityName?: string }>();
+  const { setCategory, setCommunity, resetPollData } = useCreatePoll();
+
+  React.useEffect(() => {
+    mixpanel.track('Create Poll Started');
+    if (communityId) {
+      setCommunity(communityId, communityName || null);
+    }
+  }, [communityId, communityName]);
 
   const handleClose = () => {
     resetPollData();

@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { api } from '@/lib/api'
 import { User } from '@/lib/apiTypes'
+import { mixpanel } from '@/lib/mixpanel'
+import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react'
 
 interface AuthContextType {
   user: User | null
@@ -48,6 +49,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await api.login({ email, password })
       await api.setToken(response.token)
       setUser(response.user)
+      mixpanel.identify(response.user.id)
+      mixpanel.track('Log In', { method: 'email' })
     } catch (error) {
       console.error('Login failed:', error)
       throw error
@@ -59,6 +62,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await api.register({ email, password })
       await api.setToken(response.token)
       setUser(response.user)
+      mixpanel.identify(response.user.id)
+      mixpanel.track('Sign Up', { method: 'email' })
     } catch (error) {
       console.error('Register failed:', error)
       throw error
@@ -68,6 +73,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = async () => {
     try {
       await api.clearToken()
+      mixpanel.track('Log Out')
+      mixpanel.reset()
       setUser(null)
     } catch (error) {
       console.error('Logout failed:', error)

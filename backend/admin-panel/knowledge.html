@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote Admin — Знания</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="mobile-header">
+        <span class="logo">🛡️ PhotoVote</span>
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </header>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><span class="nav-icon">📊</span> Дашборд</a></li>
+                <li><a href="users.html"><span class="nav-icon">👥</span> Пользователи</a></li>
+                <li><a href="reports.html"><span class="nav-icon">🚩</span> Жалобы</a></li>
+                <li><a href="communities.html"><span class="nav-icon">🏘️</span> Сообщества</a></li>
+                <li><a href="knowledge.html" class="active"><span class="nav-icon">💡</span> Знания</a></li>
+                <li><a href="predictions.html"><span class="nav-icon">🎯</span> Пари</a></li>
+            </ul>
+            <div class="sidebar-logout">
+                <button onclick="API.logout()">Выйти</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="page-header">
+                <h1>💡 Знания</h1>
+                <p>Факты «А вы знали?» и тематические загадки</p>
+            </div>
+
+            <!-- Переключатель типа -->
+            <div class="card" style="margin-bottom: 24px;">
+                <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                    <button class="btn btn-primary tab-btn active" data-type="fact" onclick="switchType('fact')">
+                        Факт (Правда / Миф)
+                    </button>
+                    <button class="btn tab-btn" data-type="riddle" onclick="switchType('riddle')">
+                        Загадка (3-4 варианта)
+                    </button>
+                </div>
+
+                <!-- Форма для факта -->
+                <form id="fact-form" style="display: flex; flex-direction: column; gap: 16px;">
+                    <div class="form-group">
+                        <label for="title">Вопрос / Утверждение</label>
+                        <input type="text" id="title" placeholder="Пример: У осьминога три сердца 🐙" required>
+                    </div>
+
+                    <div id="options-container">
+                        <div style="display: flex; gap: 12px;">
+                            <div class="form-group" style="flex:1">
+                                <label>Вариант 1</label>
+                                <input type="text" class="option-input" value="Правда" required>
+                            </div>
+                            <div class="form-group" style="flex:1">
+                                <label>Вариант 2</label>
+                                <input type="text" class="option-input" value="Миф" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="extra-options" style="display:none;">
+                        <div style="display: flex; gap: 12px; margin-top: 8px;">
+                            <div class="form-group" style="flex:1">
+                                <label>Вариант 3</label>
+                                <input type="text" class="option-input" placeholder="Необязательно">
+                            </div>
+                            <div class="form-group" style="flex:1">
+                                <label>Вариант 4</label>
+                                <input type="text" class="option-input" placeholder="Необязательно">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="correctIndex">Правильный ответ</label>
+                        <select id="correctIndex">
+                            <option value="0">Вариант 1</option>
+                            <option value="1">Вариант 2</option>
+                            <option value="2" class="extra-option" style="display:none">Вариант 3</option>
+                            <option value="3" class="extra-option" style="display:none">Вариант 4</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="explanation">Объяснение (показывается после ответа)</label>
+                        <textarea id="explanation" rows="3" placeholder="Расскажите почему..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submit-btn">Создать</button>
+                    <div class="error-msg" id="form-error" style="display:none;"></div>
+                    <div class="success-msg" id="form-success" style="display:none;"></div>
+                </form>
+            </div>
+
+            <!-- Фильтр существующих -->
+            <div class="card" style="margin-bottom: 16px;">
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <span style="color: #aaa;">Показать:</span>
+                    <button class="filter-btn active" data-filter="all" onclick="filterList('all')">Все</button>
+                    <button class="filter-btn" data-filter="didyouknow"
+                        onclick="filterList('didyouknow')">Факты</button>
+                    <button class="filter-btn" data-filter="riddle" onclick="filterList('riddle')">Загадки</button>
+                </div>
+            </div>
+
+            <!-- Список -->
+            <div class="card">
+                <h2>Существующие</h2>
+                <div id="facts-list" style="margin-top: 16px;">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        if (!API.getToken()) window.location.href = 'index.html';
+
+        let currentType = 'fact'; // 'fact' | 'riddle'
+        let currentFilter = 'all';
+
+        function switchType(type) {
+            currentType = type;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-type="${type}"]`).classList.add('active');
+
+            const extraOpts = document.getElementById('extra-options');
+            const extraSelects = document.querySelectorAll('.extra-option');
+
+            if (type === 'riddle') {
+                extraOpts.style.display = 'block';
+                extraSelects.forEach(o => o.style.display = 'block');
+                // Изменяем значения по умолчанию
+                const inputs = document.querySelectorAll('.option-input');
+                if (inputs[0]) inputs[0].value = '';
+                if (inputs[1]) inputs[1].value = '';
+                inputs[0].placeholder = 'Вариант A';
+                inputs[1].placeholder = 'Вариант B';
+            } else {
+                extraOpts.style.display = 'none';
+                extraSelects.forEach(o => o.style.display = 'none');
+                const inputs = document.querySelectorAll('.option-input');
+                if (inputs[0]) inputs[0].value = 'Правда';
+                if (inputs[1]) inputs[1].value = 'Миф';
+            }
+        }
+
+        function filterList(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-filter="${filter}"]`).classList.add('active');
+            loadFacts();
+        }
+
+        async function loadFacts() {
+            const container = document.getElementById('facts-list');
+            try {
+                const facts = await API.get('/admin/facts');
+                const filtered = currentFilter === 'all'
+                    ? facts
+                    : facts.filter(f => f.category === currentFilter);
+
+                if (!filtered.length) {
+                    container.innerHTML = '<p style="color:#888;">Пусто</p>';
+                    return;
+                }
+
+                container.innerHTML = filtered.map(fact => {
+                    const correctOpt = fact.options.find(o => o.id === fact.correctOptionId);
+                    const badge = fact.category === 'riddle'
+                        ? '<span style="background:#8b5cf6;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-left:8px;">Загадка</span>'
+                        : '<span style="background:#3b82f6;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-left:8px;">Факт</span>';
+                    return `
+                    <div style="padding: 16px; background: rgba(255,255,255,0.05); border-radius: 12px; margin-bottom: 12px;">
+                      <div>
+                        <strong style="font-size: 15px;">${fact.title}</strong>${badge}
+                        <div style="margin-top: 6px; color: #aaa; font-size: 13px;">
+                          Ответ: <span style="color: #4ade80;">${correctOpt ? correctOpt.text : '—'}</span>
+                          &nbsp;|&nbsp; Голосов: ${fact._count?.votes || 0}
+                          &nbsp;|&nbsp; Вариантов: ${fact.options.length}
+                        </div>
+                        ${fact.explanation ? `<div style="margin-top: 6px; color: #888; font-size: 12px; font-style: italic;">${fact.explanation}</div>` : ''}
+                      </div>
+                    </div>`;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p style="color:#f87171;">Ошибка: ${err.message}</p>`;
+            }
+        }
+
+        // Создание
+        document.getElementById('fact-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            const errorEl = document.getElementById('form-error');
+            const successEl = document.getElementById('form-success');
+
+            btn.disabled = true;
+            btn.textContent = 'Создание...';
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
+            try {
+                const title = document.getElementById('title').value;
+                const inputs = document.querySelectorAll('.option-input');
+                const options = Array.from(inputs).map(i => i.value).filter(v => v.trim());
+                const correctIndex = parseInt(document.getElementById('correctIndex').value);
+                const explanation = document.getElementById('explanation').value;
+
+                if (options.length < 2) throw new Error('Минимум 2 варианта');
+
+                // Для загадок используем специальный endpoint или тот же /admin/facts
+                // но backend поймёт тип по количеству вариантов и пометит category
+                await API.post('/admin/facts', {
+                    title,
+                    options,
+                    correctIndex,
+                    explanation,
+                    category: currentType === 'riddle' ? 'riddle' : undefined,
+                });
+
+                successEl.textContent = currentType === 'riddle' ? '✅ Загадка создана!' : '✅ Факт создан!';
+                successEl.style.display = 'block';
+                document.getElementById('title').value = '';
+                document.getElementById('explanation').value = '';
+                loadFacts();
+            } catch (err) {
+                errorEl.textContent = err.message || 'Ошибка создания';
+                errorEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Создать';
+            }
+        });
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('open');
+        }
+
+        loadFacts();
+    </script>
+
+    <style>
+        .success-msg {
+            padding: 12px 16px;
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            border-radius: 8px;
+            color: #4ade80;
+            font-size: 14px;
+        }
+
+        .error-msg {
+            padding: 12px 16px;
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            border-radius: 8px;
+            color: #f87171;
+            font-size: 14px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .tab-btn {
+            padding: 8px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.05);
+            color: #aaa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.5);
+            color: #a5b4fc;
+        }
+
+        .filter-btn {
+            padding: 4px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: transparent;
+            color: #888;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</body>
+
+</html>

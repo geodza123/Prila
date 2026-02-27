@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCreatePoll } from '@/contexts/CreatePollContext';
 import { pollKeys } from '@/hooks/usePolls';
 import { api } from '@/lib/api';
+import { mixpanel } from '@/lib/mixpanel';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -28,7 +29,6 @@ export default function PreviewScreen() {
   // Create poll mutation
   const createPollMutation = useMutation({
     mutationFn: async () => {
-      // Prepare options based on answer type
       let optionsToSend: { text: string; imageUrl?: string }[] = [];
 
       if (pollData.answerType === 'yesno') {
@@ -37,28 +37,42 @@ export default function PreviewScreen() {
           { text: 'Нет' },
         ];
       } else if (pollData.answerType === 'scale') {
-        // Create scale options
         for (let i = pollData.scaleFrom; i <= pollData.scaleTo; i++) {
           optionsToSend.push({ text: i.toString() });
         }
       } else {
-        // Regular options - filter out empty ones
         optionsToSend = pollData.options
-          .filter(opt => opt.trim().length > 0)
-          .map(text => ({ text }));
+          .filter(opt => opt.text.trim().length > 0)
+          .map(opt => ({ text: opt.text }));
       }
+
+      const mainImageUrl = pollData.imageUrl || pollData.carouselImageUrls[0] || undefined;
 
       return api.createPoll({
         title: pollData.question,
         category: pollData.category || 'other',
-        imageUrl: pollData.imageUrl || undefined,
+        imageUrl: mainImageUrl,
+        carouselImages: pollData.carouselImageUrls.length > 0 ? pollData.carouselImageUrls : undefined,
+        communityId: pollData.communityId || undefined,
         options: optionsToSend,
+        correctOptionIndex: pollData.correctOptionIndex ?? undefined,
       });
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // Track analytics
+      mixpanel.track('Create Poll Completed', {
+        category: pollData.category || 'other',
+        options_count: data.options?.length || 0,
+        type: pollData.answerType,
+        communityId: pollData.communityId || null,
+      });
+
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: pollKeys.lists() });
       queryClient.invalidateQueries({ queryKey: ['polls', 'my'] });
+      if (pollData.communityId) {
+        queryClient.invalidateQueries({ queryKey: ['community-polls', pollData.communityId] });
+      }
 
       // Refresh user to update XP
       refreshUser();
@@ -112,7 +126,9 @@ export default function PreviewScreen() {
       }
       return options;
     }
-    return pollData.options.filter(opt => opt.trim().length > 0);
+    return pollData.options
+      .filter(opt => opt.text.trim().length > 0)
+      .map(opt => opt.text);
   };
 
   const isPublishing = createPollMutation.isPending;

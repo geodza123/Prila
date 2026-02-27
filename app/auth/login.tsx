@@ -66,12 +66,12 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.form}>
-          <Text style={styles.label}>Email</Text>
+          <Text style={styles.label}>Эл. почта</Text>
           <TextInput
             style={styles.input}
             value={email}
             onChangeText={setEmail}
-            placeholder="example@email.com"
+            placeholder="ваша@почта.com"
             placeholderTextColor={BrandColors.grayLight}
             keyboardType="email-address"
             autoCapitalize="none"

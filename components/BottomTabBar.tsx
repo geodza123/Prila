@@ -1,103 +1,78 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { BlurView } from 'expo-blur';
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function BottomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
+  const getIconName = (routeName: string, isFocused: boolean) => {
+    switch (routeName) {
+      case 'index':
+        return isFocused ? 'flame.fill' : 'flame';
+      case 'my-polls':
+        return isFocused ? 'chart.bar.fill' : 'chart.bar';
+      case 'create':
+        return isFocused ? 'plus.square.fill' : 'plus.square';
+      case 'favorites':
+        return isFocused ? 'bookmark.fill' : 'bookmark';
+      case 'messages':
+        return isFocused ? 'envelope.fill' : 'envelope';
+      case 'profile':
+        return isFocused ? 'person.crop.circle.fill' : 'person.crop.circle';
+      default:
+        return 'circle';
+    }
+  };
+
+  const handlePress = (route: typeof state.routes[0]) => {
+    const event = navigation.emit({
+      type: 'tabPress',
+      target: route.key,
+      canPreventDefault: true,
+    });
+    const routeIndex = state.routes.findIndex(r => r.key === route.key);
+    if (state.index !== routeIndex && !event.defaultPrevented) {
+      navigation.navigate(route.name);
+    }
+  };
+
   return (
     <BlurView intensity={80} tint="dark" style={styles.container}>
       <View style={[styles.content, { paddingBottom: insets.bottom || 8 }]}>
-        {state.routes.map((route, index) => {
+        {state.routes.map((route) => {
+          // Закладки скрыты из таб-бара (перенесены в Профиль)
+          if (route.name === 'favorites') return null;
           const { options } = descriptors[route.key];
+          const routeIndex = state.routes.findIndex(r => r.key === route.key);
           const label = options.tabBarLabel ?? options.title ?? route.name;
-          const isFocused = state.index === index;
-
-          // Get icon name based on route
-          const getIconName = () => {
-            switch (route.name) {
-              case 'index':
-                return isFocused ? 'flame.fill' : 'flame';
-              case 'my-polls':
-                return isFocused ? 'chart.bar.fill' : 'chart.bar';
-              case 'create':
-                return 'plus.app.fill';
-              case 'favorites':
-                return isFocused ? 'bookmark.fill' : 'bookmark';
-              case 'profile':
-                return isFocused ? 'person.crop.circle.fill' : 'person.crop.circle';
-              default:
-                return 'circle';
-            }
-          };
-
-          // Special styling for create button
-          const isCreateButton = route.name === 'create';
-
-          const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
-
-          const onLongPress = () => {
-            navigation.emit({
-              type: 'tabLongPress',
-              target: route.key,
-            });
-          };
+          const isFocused = state.index === routeIndex;
 
           return (
             <TouchableOpacity
               key={route.key}
               accessibilityRole="button"
               accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel}
-              testID={options.tabBarTestID}
-              onPress={onPress}
-              onLongPress={onLongPress}
+              onPress={() => handlePress(route)}
               style={styles.tabButton}
               activeOpacity={0.7}
             >
-              {isCreateButton ? (
-                // Create button with special styling
-                <View style={styles.createButtonContainer}>
-                  <View style={styles.createButton}>
-                    <IconSymbol
-                      size={28}
-                      name={getIconName()}
-                      color={BrandColors.white}
-                    />
-                  </View>
-                </View>
-              ) : (
-                // Regular tab button
-                <View style={styles.tabContent}>
-                  <IconSymbol
-                    size={24}
-                    name={getIconName()}
-                    color={isFocused ? BrandColors.primary : 'rgba(255, 255, 255, 0.5)'}
-                  />
-                  <Text
-                    style={[
-                      styles.tabLabel,
-                      isFocused && styles.tabLabelActive,
-                    ]}
-                  >
-                    {label as string}
-                  </Text>
-                </View>
-              )}
+              <View style={isFocused ? styles.iconGlow : undefined}>
+                <IconSymbol
+                  size={22}
+                  name={getIconName(route.name, isFocused)}
+                  color={isFocused ? BrandColors.primaryLight : BrandColors.textMuted}
+                />
+              </View>
+              <Text
+                style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
+                numberOfLines={1}
+              >
+                {label as string}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -113,46 +88,34 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: BrandColors.surfaceBorder,
   },
   content: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
     paddingTop: 8,
-    paddingHorizontal: 8,
   },
   tabButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-  },
-  tabContent: {
-    alignItems: 'center',
-    gap: 4,
+    paddingVertical: 6,
+    gap: 3,
   },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: BrandColors.textMuted,
   },
   tabLabelActive: {
-    color: BrandColors.primary,
+    color: BrandColors.primaryLight,
   },
-  createButtonContainer: {
-    alignItems: 'center',
-    marginTop: -20,
-  },
-  createButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: BrandColors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
+  iconGlow: {
     shadowColor: BrandColors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 4,
   },
 });
+

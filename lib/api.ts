@@ -1,11 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
-import Constants from 'expo-constants'
 import {
   ApiError,
+  Comment,
+  CommentsResponse,
+  Community,
+  ConversationListItem,
+  ConversationMessage,
+  ConversationMessagesResponse,
   CreatePollRequest,
   FollowersResponse,
   FollowingResponse,
+  JoinCommunityResult,
   LeaderboardEntry,
   LoginRequest,
   LoginResponse,
@@ -25,7 +31,7 @@ import {
 } from './apiTypes'
 
 // Get API URL from environment
-const API_URL = Constants.expoConfig?.extra?.apiUrl || 'http://localhost:3000/api'
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api'
 
 const TOKEN_KEY = '@photowite_token'
 
@@ -57,13 +63,17 @@ class ApiClient {
     this.client.interceptors.response.use(
       (response) => response,
       async (error: AxiosError<ApiError>) => {
+        console.error('[API ERROR] Network failed for:', error.config?.url)
+        console.error('[API ERROR] Code:', error.code)
+        console.error('[API ERROR] Message:', error.message)
+
         // If 401, clear token and redirect to auth
         if (error.response?.status === 401) {
           await this.clearToken()
         }
 
-        // Format error message
-        const message = error.response?.data?.message || error.message || 'An error occurred'
+        // Backend возвращает { error: "текст" }, Axios стандартно ожидает { message: "текст" }
+        const message = error.response?.data?.error || error.response?.data?.message || error.message || 'An error occurred'
         throw new Error(message)
       }
     )
@@ -129,7 +139,42 @@ class ApiClient {
 
   // Poll endpoints
   async getPolls(filters?: PollFilters): Promise<Poll[]> {
-    const response = await this.client.get<Poll[]>('/polls', { params: filters })
+    // Конвертируем categories[] в comma-separated string для query
+    const params: Record<string, any> = { ...filters }
+    if (params.categories && Array.isArray(params.categories)) {
+      params.categories = params.categories.join(',')
+    }
+    const response = await this.client.get<Poll[]>('/polls', { params })
+    return response.data
+  }
+
+  async getDidYouKnowFacts(): Promise<Poll[]> {
+    return this.getPolls({ category: 'didyouknow', isOfficial: true, type: 'quiz', limit: 10 })
+  }
+
+  // Predictions (Пари) endpoints
+  async getPredictions(status?: string): Promise<any[]> {
+    const response = await this.client.get('/predictions', { params: { status } })
+    return response.data
+  }
+
+  async getPrediction(id: string): Promise<any> {
+    const response = await this.client.get(`/predictions/${id}`)
+    return response.data
+  }
+
+  async createPrediction(data: { title: string; options: string[]; deadline: string; imageUrl?: string }): Promise<any> {
+    const response = await this.client.post('/predictions', data)
+    return response.data
+  }
+
+  async placeBet(predictionId: string, optionId: string, amount: number): Promise<any> {
+    const response = await this.client.post(`/predictions/${predictionId}/bet`, { optionId, amount })
+    return response.data
+  }
+
+  async resolvePrediction(predictionId: string, winnerOptionId: string): Promise<any> {
+    const response = await this.client.post(`/predictions/${predictionId}/resolve`, { winnerOptionId })
     return response.data
   }
 
@@ -152,6 +197,31 @@ class ApiClient {
     await this.client.delete(`/polls/${id}`)
   }
 
+  async hidePoll(id: string): Promise<void> {
+    await this.client.post(`/polls/${id}/hide`)
+  }
+
+  async reportPoll(id: string, reason: string): Promise<void> {
+    await this.client.post(`/polls/${id}/report`, { reason })
+  }
+
+  // Comments endpoints
+  async getComments(pollId: string, limit = 50, offset = 0): Promise<CommentsResponse> {
+    const response = await this.client.get<CommentsResponse>(`/comments/poll/${pollId}`, {
+      params: { limit, offset }
+    })
+    return response.data
+  }
+
+  async createComment(pollId: string, text: string): Promise<Comment> {
+    const response = await this.client.post<Comment>(`/comments/poll/${pollId}`, { text })
+    return response.data
+  }
+
+  async deleteComment(commentId: string): Promise<void> {
+    await this.client.delete(`/comments/${commentId}`)
+  }
+
   // Vote endpoints
   async vote(data: VoteRequest): Promise<VoteResponse> {
     const response = await this.client.post<VoteResponse>('/votes', data)
@@ -160,6 +230,11 @@ class ApiClient {
 
   async getVotingHistory(): Promise<Vote[]> {
     const response = await this.client.get<Vote[]>('/votes/history')
+    return response.data
+  }
+
+  async changeVote(pollId: string, optionId: string): Promise<VoteResponse> {
+    const response = await this.client.put<VoteResponse>(`/votes/${pollId}`, { optionId })
     return response.data
   }
 
@@ -307,6 +382,69 @@ class ApiClient {
 
   async getUserFollowing(userId: string): Promise<FollowingResponse> {
     const response = await this.client.get<FollowingResponse>(`/follows/${userId}/following`)
+    return response.data
+  }
+
+  // ====== DM Messages ======
+
+  async getConversations(): Promise<ConversationListItem[]> {
+    const response = await this.client.get<ConversationListItem[]>('/messages/conversations')
+    return response.data
+  }
+
+  async createConversation(userId: string) {
+    const response = await this.client.post('/messages/conversations', { userId })
+    return response.data
+  }
+
+  async getMessages(conversationId: string, cursor?: string): Promise<ConversationMessagesResponse> {
+    const params = cursor ? `?cursor=${cursor}` : ''
+    const response = await this.client.get<ConversationMessagesResponse>(`/messages/conversations/${conversationId}${params}`)
+    return response.data
+  }
+
+  async sendMessageRest(conversationId: string, content: string): Promise<ConversationMessage> {
+    const response = await this.client.post<ConversationMessage>(`/messages/conversations/${conversationId}/send`, { content })
+    return response.data
+  }
+
+  async markConversationAsRead(conversationId: string) {
+    const response = await this.client.post(`/messages/conversations/${conversationId}/read`)
+    return response.data
+  }
+
+  async getUnreadCount(): Promise<{ count: number }> {
+    const response = await this.client.get<{ count: number }>('/messages/unread-count')
+    return response.data
+  }
+
+  async canMessageUser(userId: string): Promise<{ canMessage: boolean }> {
+    const response = await this.client.get<{ canMessage: boolean }>(`/messages/can-message/${userId}`)
+    return response.data
+  }
+
+  // Push notifications
+  async savePushToken(pushToken: string): Promise<void> {
+    await this.client.post('/auth/push-token', { pushToken })
+  }
+
+  async removePushToken(): Promise<void> {
+    await this.client.delete('/auth/push-token')
+  }
+
+  // Communities
+  async getCommunities(): Promise<Community[]> {
+    const response = await this.client.get<Community[]>('/communities')
+    return response.data
+  }
+
+  async getCommunity(id: string): Promise<Community> {
+    const response = await this.client.get<Community>(`/communities/${id}`)
+    return response.data
+  }
+
+  async joinCommunity(id: string, answers: number[]): Promise<JoinCommunityResult> {
+    const response = await this.client.post<JoinCommunityResult>(`/communities/${id}/join`, { answers })
     return response.data
   }
 }

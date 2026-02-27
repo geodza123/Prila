@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma'
+import { notificationsService } from './notifications.service'
 
 /**
  * Follows Service - handles user subscriptions
@@ -53,6 +54,17 @@ export class FollowsService {
         }
       }
     })
+
+    // Push-уведомление автору о новом подписчике (fire-and-forget)
+    const follower = await prisma.user.findUnique({
+      where: { id: followerId },
+      select: { username: true }
+    })
+    notificationsService.notifyNewFollower(
+      followingId,
+      follower?.username || 'Пользователь',
+      followerId
+    )
 
     return follow
   }
@@ -194,6 +206,9 @@ export class FollowsService {
         level: true,
         xp: true,
         createdAt: true,
+        gender: true,
+        birthDate: true,
+        allowMessages: true,
         _count: {
           select: {
             polls: true,
@@ -232,6 +247,9 @@ export class FollowsService {
       level: user.level,
       xp: user.xp,
       createdAt: user.createdAt,
+      gender: (user as any).gender,
+      birthDate: (user as any).birthDate,
+      allowMessages: (user as any).allowMessages,
       stats: {
         polls: user._count.polls,
         votesGiven: user._count.votes,

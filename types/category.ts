@@ -45,4 +45,9 @@ export const CATEGORIES: Category[] = [
     name: 'Питомцы',
     image: 'https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=400',
   },
+  {
+    id: 'other',
+    name: 'Разное',
+    image: 'https://images.unsplash.com/photo-1507925921958-8a62f3d1a50d?w=400',
+  },
 ];

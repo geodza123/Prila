@@ -1,4 +1,9 @@
 import { prisma } from '../lib/prisma'
+import { addXp } from '../utils/xp'
+import { notificationsService } from './notifications.service'
+
+// Вехи для пуш-уведомлений (автору опроса)
+const VOTE_MILESTONES = [5, 10, 25, 50, 100, 250, 500, 1000]
 
 export class VotesService {
   // Vote on a poll
@@ -37,6 +42,10 @@ export class VotesService {
       throw new Error('You have already voted on this poll')
     }
 
+    // Бонус XP за правильный ответ в викторине
+    const isQuizCorrect = poll.correctOptionId ? optionId === poll.correctOptionId : false
+    const voterXpReward = (poll.type === 'quiz' && isQuizCorrect) ? 25 : 10
+
     // Create vote and update counters in transaction
     const [vote] = await prisma.$transaction([
       // Create vote
@@ -52,19 +61,87 @@ export class VotesService {
         where: { id: optionId },
         data: { votesCount: { increment: 1 } }
       }),
-      // Award XP to voter
-      prisma.user.update({
-        where: { id: userId },
-        data: { xp: { increment: 10 } }
+    ])
+
+    // Начисляем XP с пересчётом уровня
+    await addXp(prisma, userId, voterXpReward)
+    if (poll.userId !== userId) {
+      await addXp(prisma, poll.userId, 5)
+    }
+
+    // Push на вехах: 5, 10, 25, 50, 100... голосов (fire-and-forget)
+    if (poll.userId !== userId) {
+      prisma.vote.count({ where: { pollId } }).then(totalVotes => {
+        if (VOTE_MILESTONES.includes(totalVotes)) {
+          notificationsService.notifyPollVotes(
+            poll.userId,
+            poll.title,
+            totalVotes,
+            pollId
+          )
+        }
+      })
+    }
+
+    return {
+      ...vote,
+      isCorrect: isQuizCorrect,
+      correctOptionId: poll.correctOptionId || null,
+      xpEarned: voterXpReward
+    }
+  }
+
+  // Время (мс) в течение которого можно изменить голос
+  static readonly VOTE_CHANGE_WINDOW_MS = 5 * 60 * 1000
+
+  // Change vote within 5-minute window
+  async changeVote(userId: string, pollId: string, newOptionId: string) {
+    const existingVote = await prisma.vote.findUnique({
+      where: {
+        pollId_userId: { pollId, userId }
+      },
+      include: {
+        poll: { include: { options: true } }
+      }
+    })
+
+    if (!existingVote) {
+      throw new Error('You have not voted on this poll')
+    }
+
+    // Проверка 5-минутного окна
+    const elapsed = Date.now() - existingVote.createdAt.getTime()
+    if (elapsed > VotesService.VOTE_CHANGE_WINDOW_MS) {
+      throw new Error('Vote change time expired')
+    }
+
+    if (existingVote.optionId === newOptionId) {
+      throw new Error('You already voted for this option')
+    }
+
+    // Проверка, что новая опция принадлежит этому опросу
+    const newOption = existingVote.poll.options.find(opt => opt.id === newOptionId)
+    if (!newOption) {
+      throw new Error('Invalid option for this poll')
+    }
+
+    // Атомарная смена голоса: декремент старой опции, инкремент новой, обновление vote
+    const [updatedVote] = await prisma.$transaction([
+      prisma.vote.update({
+        where: { id: existingVote.id },
+        data: { optionId: newOptionId }
       }),
-      // Award XP to poll creator
-      prisma.user.update({
-        where: { id: poll.userId },
-        data: { xp: { increment: 5 } }
+      prisma.pollOption.update({
+        where: { id: existingVote.optionId },
+        data: { votesCount: { decrement: 1 } }
+      }),
+      prisma.pollOption.update({
+        where: { id: newOptionId },
+        data: { votesCount: { increment: 1 } }
       })
     ])
 
-    return vote
+    return updatedVote
   }
 
   // Get user's voting history

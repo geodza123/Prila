@@ -1,15 +1,34 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Slot } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
-import { QueryClientProvider } from '@tanstack/react-query';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { mixpanel } from '@/lib/mixpanel';
 import { queryClient } from '@/lib/queryClient';
+
+// Перехват всех необработанных JS-исключений (Global Error Handler)
+const defaultErrorHandler = (global as any).ErrorUtils?.getGlobalHandler?.();
+
+if ((global as any).ErrorUtils) {
+  (global as any).ErrorUtils.setGlobalHandler((error: Error, isFatal: boolean) => {
+    // 1. Отправляем краш в Mixpanel
+    mixpanel.trackError(error, isFatal, { type: 'Global JS Error' });
+
+    // 2. Передаем ошибку дальше стандартному обработчику Expo/React Native
+    if (defaultErrorHandler) {
+      defaultErrorHandler(error, isFatal);
+    }
+  });
+}
 
 function RootNavigator() {
   const colorScheme = useColorScheme();
+  usePushNotifications();
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -21,10 +40,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

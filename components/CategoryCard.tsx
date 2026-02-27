@@ -1,8 +1,13 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ImageBackground } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Category } from '@/types/category';
 import { BrandColors } from '@/constants/theme';
+import { Category } from '@/types/category';
+import { LinearGradient } from 'expo-linear-gradient';
+import React from 'react';
+import { Dimensions, ImageBackground, StyleSheet, Text, TouchableOpacity } from 'react-native';
+
+const SCREEN_WIDTH = Dimensions.get('window').width;
+const CARD_MARGIN = 6;
+const CONTAINER_PADDING = 16;
+const CARD_SIZE = (SCREEN_WIDTH - CONTAINER_PADDING * 2 - CARD_MARGIN * 4) / 2;
 
 interface CategoryCardProps {
   category: Category;
@@ -34,9 +39,9 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    aspectRatio: 1,
-    margin: 6,
+    width: CARD_SIZE,
+    height: CARD_SIZE,
+    margin: CARD_MARGIN,
     borderRadius: 16,
     overflow: 'hidden',
   },

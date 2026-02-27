@@ -1,9 +1,9 @@
-import { Tabs, Redirect } from 'expo-router';
-import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
 import BottomTabBar from '@/components/BottomTabBar';
-import { useAuth } from '@/contexts/AuthContext';
 import { BrandColors } from '@/constants/theme';
+import { useAuth } from '@/contexts/AuthContext';
+import { Redirect, Tabs } from 'expo-router';
+import React from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 export default function TabLayout() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -27,6 +27,7 @@ export default function TabLayout() {
       tabBar={(props) => <BottomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: BrandColors.dark },
       }}
     >
       <Tabs.Screen
@@ -38,19 +39,25 @@ export default function TabLayout() {
       <Tabs.Screen
         name="my-polls"
         options={{
-          title: 'Мои опросы',
+          title: 'Опросы',
         }}
       />
       <Tabs.Screen
         name="create"
         options={{
-          title: '',
+          title: 'Создать',
         }}
       />
       <Tabs.Screen
         name="favorites"
         options={{
-          title: 'Избранное',
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="messages"
+        options={{
+          title: 'Чаты',
         }}
       />
       <Tabs.Screen

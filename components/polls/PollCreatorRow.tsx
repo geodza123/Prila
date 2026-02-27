@@ -1,8 +1,8 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { BrandColors } from '@/constants/theme';
 import { PollCreator } from '@/lib/apiTypes';
+import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface PollCreatorRowProps {
   creator: PollCreator | undefined;
@@ -32,11 +32,13 @@ export default function PollCreatorRow({
   if (!creator) return null;
 
   const getInitial = () => {
-    return (creator.username || creator.email?.split('@')[0] || 'U')[0].toUpperCase();
+    if (creator.hideEmail) return 'А';
+    return (creator.username || 'А')[0].toUpperCase();
   };
 
   const getDisplayName = () => {
-    return creator.username || creator.email?.split('@')[0] || 'Автор';
+    if (creator.hideEmail) return 'Аноним';
+    return creator.username || 'Аноним';
   };
 
   return (

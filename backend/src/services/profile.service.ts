@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma'
 import { UpdateProfileRequest } from '../types'
+import { getLevelName, levelProgress, xpToNextLevel } from '../utils/xp'
 
 export class ProfileService {
   // Get user profile
@@ -8,11 +9,16 @@ export class ProfileService {
       where: { id: userId },
       select: {
         id: true,
+        email: true,
         phone: true,
         username: true,
         avatar: true,
+        hideEmail: true,
         xp: true,
         level: true,
+        gender: true,
+        birthDate: true,
+        allowMessages: true,
         createdAt: true,
         _count: {
           select: {
@@ -41,6 +47,9 @@ export class ProfileService {
 
     return {
       ...user,
+      levelName: getLevelName(user.level),
+      levelProgress: levelProgress(user.xp),
+      xpToNext: xpToNextLevel(user.xp),
       stats: {
         pollsCreated: user._count.polls,
         votesGiven: user._count.votes,
@@ -54,7 +63,7 @@ export class ProfileService {
 
   // Update user profile
   async updateProfile(userId: string, data: UpdateProfileRequest) {
-    const { username, avatar } = data
+    const { username, avatar, hideEmail, gender, birthDate, allowMessages } = data
 
     // Check if username is taken
     if (username) {
@@ -70,11 +79,20 @@ export class ProfileService {
       }
     }
 
+    // Валидация gender
+    if (gender !== undefined && !['male', 'female', null].includes(gender)) {
+      throw new Error('Invalid gender value')
+    }
+
     const user = await prisma.user.update({
       where: { id: userId },
       data: {
         ...(username && { username }),
-        ...(avatar && { avatar })
+        ...(avatar && { avatar }),
+        ...(hideEmail !== undefined && { hideEmail }),
+        ...(gender !== undefined && { gender: gender || null }),
+        ...(birthDate !== undefined && { birthDate: birthDate ? new Date(birthDate) : null }),
+        ...(allowMessages !== undefined && { allowMessages })
       }
     })
 
@@ -113,7 +131,8 @@ export class ProfileService {
 
     return users.map((user, index) => ({
       rank: index + 1,
-      ...user
+      ...user,
+      levelName: getLevelName(user.level),
     }))
   }
 

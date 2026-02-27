@@ -44,6 +44,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#121212"
         }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Приложению нужен доступ к галерее для сохранения фото из опросов.",
+          "savePhotosPermission": "Приложению нужен доступ к галерее для сохранения фото из опросов.",
+          "isAccessMediaLocationEnabled": true
+        }
       ]
     ],
     "experiments": {

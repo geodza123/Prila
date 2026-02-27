@@ -5,9 +5,9 @@ import { api } from '@/lib/api';
 import { ImageEditor } from 'expo-dynamic-image-crop';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +18,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from 'expo-router';
 
 interface CroppedImageData {
   uri: string;
@@ -27,9 +28,32 @@ interface CroppedImageData {
 
 export default function UploadPhotoScreen() {
   const router = useRouter();
-  const { pollData, setImageUri, setImageUrl, setIsUploading, setUploadError } = useCreatePoll();
+  const { communityId, communityName } = useLocalSearchParams<{ communityId?: string; communityName?: string }>();
+  const { pollData, setImageUri, setImageUrl, setCarouselImageUris, setCarouselImageUrls, setIsUploading, setUploadError, setCommunity, setCategory } = useCreatePoll();
   const [isLoading, setIsLoading] = useState(false);
   const uploadAbortedRef = React.useRef(false);
+
+  // Сброс зависшего состояния при возврате на экран
+  useFocusEffect(
+    useCallback(() => {
+      // Если загрузка «висит» но uploadAbortedRef уже true — значит она была отменена
+      if (pollData.isUploading && uploadAbortedRef.current) {
+        setIsUploading(false);
+      }
+      // Если нет фото но есть ошибка — убрать ошибку
+      if (!pollData.imageUri && pollData.uploadError) {
+        setUploadError(null);
+      }
+    }, [pollData.isUploading, pollData.imageUri, pollData.uploadError])
+  );
+
+  // При создании из сообщества — автоматически назначить community и категорию
+  React.useEffect(() => {
+    if (communityId) {
+      setCommunity(communityId, communityName || null);
+      if (!pollData.category) setCategory('other');
+    }
+  }, [communityId]);
 
   // Debounce state to prevent double-clicks
   const [lastClickTime, setLastClickTime] = useState(0);
@@ -134,44 +158,34 @@ export default function UploadPhotoScreen() {
    * Handle cropped image from editor
    */
   const handleEditingComplete = async (croppedData: CroppedImageData) => {
-    console.log('[Editor] Editing complete, croppedData:', croppedData);
     setIsEditorVisible(false);
     setSelectedImageUri(null);
     setUploadError(null);
-
-    // Store image dimensions for aspect ratio
     setImageDimensions({ width: croppedData.width, height: croppedData.height });
 
-    // 1. SET LOCAL URI IMMEDIATELY FOR INSTANT PREVIEW
+    // Одиночное фото (камера/редактор) → сохраняем как первое в карусели
     setImageUri(croppedData.uri);
+    setCarouselImageUris([croppedData.uri]);
 
-    // 2. NAVIGATE IMMEDIATELY TO THE NEXT SCREEN
     router.push('/create/poll-details');
 
-    // 3. START COMPRESSION AND UPLOAD IN THE BACKGROUND
     const processInBackground = async () => {
       try {
         setIsUploading(true);
         uploadAbortedRef.current = false;
-
-        // Compress image
         const compressedUri = await compressImage(croppedData.uri);
         setImageUri(compressedUri);
-
-        // Upload to S3
+        setCarouselImageUris([compressedUri]);
         const uploadedUrl = await uploadImageToS3(compressedUri);
         setImageUrl(uploadedUrl);
+        setCarouselImageUrls([uploadedUrl]);
       } catch (error) {
-        console.error('Background processing error:', error);
         const errorMessage = error instanceof Error ? error.message : 'Не удалось загрузить фото';
         setUploadError(errorMessage);
-        // The user is already on the next screen, so we just set the error in context
       } finally {
         setIsUploading(false);
       }
     };
-
-    // Fire and forget
     processInBackground();
   };
 
@@ -201,36 +215,67 @@ export default function UploadPhotoScreen() {
   const handlePickImage = async () => {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
       if (status !== 'granted') {
-        Alert.alert(
-          'Нужно разрешение',
-          'Пожалуйста, разрешите доступ к галерее в настройках'
-        );
+        Alert.alert('Нужно разрешение', 'Пожалуйста, разрешите доступ к галерее в настройках');
         return;
       }
-
       setIsLoading(true);
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        allowsEditing: false,
-        quality: 0.7,
+        allowsMultipleSelection: true,
+        selectionLimit: 4,
+        quality: 0.8,
       });
 
       setIsLoading(false);
 
-      if (!result.canceled && result.assets[0]) {
-        // Pre-resize before editor to prevent lag
-        const resizedUri = await resizeForEditor(result.assets[0].uri);
+      if (!result.canceled && result.assets.length > 0) {
+        const uris = result.assets.map(asset => asset.uri);
 
-        // Open image editor
-        setSelectedImageUri(resizedUri);
-        setIsEditorVisible(true);
+        // Первое фото — основное (для карточки без карусели)
+        setImageUri(uris[0]);
+        setCarouselImageUris(uris);
+
+        router.push('/create/poll-details');
+
+        // Фоновая компрессия и загрузка
+        const processInBackground = async () => {
+          try {
+            setIsUploading(true);
+            uploadAbortedRef.current = false;
+
+            const compressedUris: string[] = [];
+            const uploadedUrls: string[] = [];
+
+            for (const uri of uris) {
+              if (uploadAbortedRef.current) throw new Error('Upload cancelled');
+              const compressed = await compressImage(uri);
+              compressedUris.push(compressed);
+            }
+
+            setCarouselImageUris(compressedUris);
+            setImageUri(compressedUris[0]);
+
+            for (const uri of compressedUris) {
+              if (uploadAbortedRef.current) throw new Error('Upload cancelled');
+              const url = await uploadImageToS3(uri);
+              uploadedUrls.push(url);
+            }
+
+            setImageUrl(uploadedUrls[0]);
+            setCarouselImageUrls(uploadedUrls);
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Не удалось загрузить фото';
+            setUploadError(errorMessage);
+          } finally {
+            setIsUploading(false);
+          }
+        };
+        processInBackground();
       }
     } catch (error) {
       setIsLoading(false);
-      console.error('Error picking image:', error);
       Alert.alert('Ошибка', 'Не удалось загрузить фото');
     }
   };
@@ -250,19 +295,19 @@ export default function UploadPhotoScreen() {
       setIsLoading(true);
 
       const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: false,
-        quality: 0.7,
+        allowsEditing: true,
+        aspect: [9, 16],
+        quality: 0.8,
       });
 
       setIsLoading(false);
 
       if (!result.canceled && result.assets[0]) {
-        // Pre-resize before editor to prevent lag
-        const resizedUri = await resizeForEditor(result.assets[0].uri);
-
-        // Open image editor
-        setSelectedImageUri(resizedUri);
-        setIsEditorVisible(true);
+        handleEditingComplete({
+          uri: result.assets[0].uri,
+          width: result.assets[0].width,
+          height: result.assets[0].height,
+        });
       }
     } catch (error) {
       setIsLoading(false);

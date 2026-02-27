@@ -49,12 +49,12 @@ function VotingHistoryCard({ vote, onPress }: VotingHistoryCardProps) {
         </Text>
         <View style={styles.choiceContainer}>
           <Text style={styles.choiceLabel}>Ваш выбор:</Text>
-          <Text style={styles.choiceValue}>{option?.text || 'N/A'}</Text>
+          <Text style={styles.choiceValue} numberOfLines={1}>{option?.text || '—'}</Text>
         </View>
         {winnerOption && (
           <View style={styles.resultContainer}>
             <Text style={styles.resultLabel}>Лидирует:</Text>
-            <Text style={styles.resultValue}>
+            <Text style={styles.resultValue} numberOfLines={1}>
               {winnerPercentage}% за "{winnerOption?.text || 'Неизвестно'}"
             </Text>
           </View>
@@ -225,6 +225,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: BrandColors.primary,
+    flexShrink: 1,
   },
   resultContainer: {
     flexDirection: 'row',
@@ -239,6 +240,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
+    flexShrink: 1,
   },
   emptyContainer: {
     flex: 1,

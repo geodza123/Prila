@@ -1,13 +1,15 @@
+import GlassView from '@/components/ui/GlassView';
 import { BrandColors } from '@/constants/theme';
 import { PollOption } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 interface PollResultsProps {
   options: PollOption[];
   totalVotes: number;
   selectedOptionId: string | undefined;
+  correctOptionId?: string | null;
 }
 
 function getVotesWord(count: number): string {
@@ -20,7 +22,7 @@ function getVotesWord(count: number): string {
   return 'голосов';
 }
 
-export default function PollResults({ options, totalVotes, selectedOptionId }: PollResultsProps) {
+export default function PollResults({ options, totalVotes, selectedOptionId, correctOptionId }: PollResultsProps) {
   const getVotePercentage = (option: PollOption) => {
     if (totalVotes === 0) return 0;
     return Math.round((option.voteCount / totalVotes) * 100);
@@ -45,10 +47,7 @@ export default function PollResults({ options, totalVotes, selectedOptionId }: P
           const isWinner = index === 0;
 
           return (
-            <View key={option.id} style={styles.resultContainer}>
-              {option.imageUrl && (
-                <Image source={{ uri: option.imageUrl }} style={styles.optionImage} resizeMode="cover" />
-              )}
+            <GlassView style={[styles.resultContainer, correctOptionId === option.id && styles.correctBorder]}>
               <View style={styles.resultContent}>
                 <View style={styles.resultHeader}>
                   <View style={styles.optionTextContainer}>
@@ -63,6 +62,9 @@ export default function PollResults({ options, totalVotes, selectedOptionId }: P
                     {isSelected && (
                       <Ionicons name="checkmark-circle" size={18} color={BrandColors.primary} />
                     )}
+                    {correctOptionId === option.id && (
+                      <Ionicons name="checkmark-circle" size={18} color="#34C759" />
+                    )}
                   </View>
                   <Text style={styles.percentageText}>{percentage}%</Text>
                 </View>
@@ -72,6 +74,7 @@ export default function PollResults({ options, totalVotes, selectedOptionId }: P
                       styles.progressBar,
                       { width: `${percentage}%` },
                       isSelected && styles.selectedProgressBar,
+                      correctOptionId === option.id && styles.correctProgressBar,
                     ]}
                   />
                 </View>
@@ -79,7 +82,7 @@ export default function PollResults({ options, totalVotes, selectedOptionId }: P
                   {option.voteCount} {getVotesWord(option.voteCount)}
                 </Text>
               </View>
-            </View>
+            </GlassView>
           );
         })}
 
@@ -110,10 +113,7 @@ export default function PollResults({ options, totalVotes, selectedOptionId }: P
         const isSelected = selectedOptionId === option.id;
 
         return (
-          <View key={option.id} style={styles.resultContainer}>
-            {option.imageUrl && (
-              <Image source={{ uri: option.imageUrl }} style={styles.optionImage} resizeMode="cover" />
-            )}
+          <View key={option.id} style={[styles.resultContainer, correctOptionId === option.id && styles.correctBorder]}>
             <View style={styles.resultContent}>
               <View style={styles.resultHeader}>
                 <View style={styles.optionTextContainer}>
@@ -122,6 +122,9 @@ export default function PollResults({ options, totalVotes, selectedOptionId }: P
                   </Text>
                   {isSelected && (
                     <Ionicons name="checkmark-circle" size={18} color={BrandColors.primary} />
+                  )}
+                  {correctOptionId === option.id && (
+                    <Ionicons name="checkmark-circle" size={18} color="#34C759" />
                   )}
                 </View>
                 <Text style={styles.percentageText}>{percentage}%</Text>
@@ -132,6 +135,7 @@ export default function PollResults({ options, totalVotes, selectedOptionId }: P
                     styles.progressBar,
                     { width: `${percentage}%` },
                     isSelected && styles.selectedProgressBar,
+                    correctOptionId === option.id && styles.correctProgressBar,
                   ]}
                 />
               </View>
@@ -151,11 +155,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   resultContainer: {
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: BrandColors.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: BrandColors.surfaceBorder,
     overflow: 'hidden',
+  },
+  correctBorder: {
+    borderColor: BrandColors.success,
+    borderWidth: 1.5,
   },
   optionImage: {
     width: '100%',
@@ -186,32 +194,41 @@ const styles = StyleSheet.create({
     color: BrandColors.primary,
   },
   percentageText: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 22,
+    fontWeight: '800',
     color: BrandColors.white,
     marginLeft: 12,
+    letterSpacing: -0.5,
   },
   progressBarBg: {
     height: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: BrandColors.surfaceHover,
     borderRadius: 3,
     overflow: 'hidden',
     marginBottom: 6,
   },
   progressBar: {
     height: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: BrandColors.textSecondary,
     borderRadius: 3,
   },
   selectedProgressBar: {
     backgroundColor: BrandColors.primary,
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  correctProgressBar: {
+    backgroundColor: BrandColors.success,
   },
   voteCountText: {
     fontSize: 12,
     color: BrandColors.grayLight,
   },
   winnerBadge: {
-    backgroundColor: 'rgba(139, 92, 246, 0.2)',
+    backgroundColor: BrandColors.glow,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -224,7 +241,7 @@ const styles = StyleSheet.create({
     color: BrandColors.primary,
   },
   yourVoteSummary: {
-    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+    backgroundColor: BrandColors.glow,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: BrandColors.primary,

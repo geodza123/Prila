@@ -1,20 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
-import { useCreatePoll, AnswerType } from '@/contexts/CreatePollContext';
+import { AnswerType, OptionData, useCreatePoll } from '@/contexts/CreatePollContext';
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function PollDetailsScreen() {
   const router = useRouter();
@@ -23,15 +23,18 @@ export default function PollDetailsScreen() {
     setQuestion,
     setAnswerType,
     setOptions,
+    setCorrectOptionIndex,
     setScale,
   } = useCreatePoll();
 
   const [localQuestion, setLocalQuestion] = useState(pollData.question);
   const [localAnswerType, setLocalAnswerType] = useState<AnswerType>(pollData.answerType);
-  const [localOptions, setLocalOptions] = useState(pollData.options);
+  const [localOptions, setLocalOptions] = useState<OptionData[]>(pollData.options);
   const [localScaleFrom, setLocalScaleFrom] = useState(pollData.scaleFrom.toString());
   const [localScaleTo, setLocalScaleTo] = useState(pollData.scaleTo.toString());
   const [isValid, setIsValid] = useState(false);
+  const [hasCorrectAnswer, setHasCorrectAnswer] = useState(pollData.correctOptionIndex !== null);
+  const [localCorrectIndex, setLocalCorrectIndex] = useState<number | null>(pollData.correctOptionIndex);
 
   const maxQuestionLength = 120;
 
@@ -44,7 +47,7 @@ export default function PollDetailsScreen() {
 
     if (localQuestion.trim().length > 0) {
       if (localAnswerType === 'options') {
-        const filledOptions = localOptions.filter(opt => opt.trim().length > 0);
+        const filledOptions = localOptions.filter(opt => opt.text.trim().length > 0);
         valid = filledOptions.length >= 2;
       } else if (localAnswerType === 'scale') {
         const from = parseInt(localScaleFrom);
@@ -64,10 +67,10 @@ export default function PollDetailsScreen() {
 
   const handleNext = () => {
     if (isValid) {
-      // Save to context
       setQuestion(localQuestion);
       setAnswerType(localAnswerType);
       setOptions(localOptions);
+      setCorrectOptionIndex(hasCorrectAnswer ? localCorrectIndex : null);
       setScale(parseInt(localScaleFrom), parseInt(localScaleTo));
 
       router.push('/create/preview');
@@ -76,13 +79,13 @@ export default function PollDetailsScreen() {
 
   const handleAddOption = () => {
     if (localOptions.length < 4) {
-      setLocalOptions([...localOptions, '']);
+      setLocalOptions([...localOptions, { text: '' }]);
     }
   };
 
   const handleOptionChange = (index: number, value: string) => {
     const newOptions = [...localOptions];
-    newOptions[index] = value;
+    newOptions[index] = { ...newOptions[index], text: value };
     setLocalOptions(newOptions);
   };
 
@@ -90,8 +93,18 @@ export default function PollDetailsScreen() {
     if (localOptions.length > 2) {
       const newOptions = localOptions.filter((_, i) => i !== index);
       setLocalOptions(newOptions);
+      // Корректируем индекс правильного ответа
+      if (localCorrectIndex !== null) {
+        if (localCorrectIndex === index) {
+          setLocalCorrectIndex(null);
+        } else if (localCorrectIndex > index) {
+          setLocalCorrectIndex(localCorrectIndex - 1);
+        }
+      }
     }
   };
+
+
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -207,11 +220,25 @@ export default function PollDetailsScreen() {
               <Text style={styles.label}>Варианты ответов</Text>
               {localOptions.map((option, index) => (
                 <View key={index} style={styles.optionRow}>
+                  {hasCorrectAnswer && (
+                    <TouchableOpacity
+                      style={styles.correctRadio}
+                      onPress={() => setLocalCorrectIndex(localCorrectIndex === index ? null : index)}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[
+                        styles.radioOuter,
+                        localCorrectIndex === index && styles.radioOuterActive
+                      ]}>
+                        {localCorrectIndex === index && <View style={styles.radioInner} />}
+                      </View>
+                    </TouchableOpacity>
+                  )}
                   <TextInput
-                    style={styles.optionInput}
+                    style={[styles.optionInput, hasCorrectAnswer && styles.optionInputWithRadio]}
                     placeholder={`Вариант ${index + 1}`}
                     placeholderTextColor={BrandColors.gray}
-                    value={option}
+                    value={option.text}
                     onChangeText={(value) => handleOptionChange(index, value)}
                   />
                   {localOptions.length > 2 && (
@@ -235,6 +262,24 @@ export default function PollDetailsScreen() {
                   <Text style={styles.addButtonText}>Добавить вариант</Text>
                 </TouchableOpacity>
               )}
+
+              {/* Тоглер правильного ответа */}
+              <TouchableOpacity
+                style={styles.correctToggle}
+                onPress={() => {
+                  setHasCorrectAnswer(!hasCorrectAnswer);
+                  if (hasCorrectAnswer) setLocalCorrectIndex(null);
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={[
+                  styles.toggleBox,
+                  hasCorrectAnswer && styles.toggleBoxActive
+                ]}>
+                  {hasCorrectAnswer && <IconSymbol size={14} name="checkmark" color={BrandColors.white} />}
+                </View>
+                <Text style={styles.correctToggleText}>Указать правильный ответ</Text>
+              </TouchableOpacity>
             </View>
           )}
 
@@ -401,11 +446,13 @@ const styles = StyleSheet.create({
   answerTypeTextActive: {
     color: BrandColors.white,
   },
+  optionBlock: {
+    marginBottom: 16,
+  },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 12,
   },
   optionInput: {
     flex: 1,
@@ -422,6 +469,31 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  imagePickerButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(139, 92, 246, 0.15)',
+    borderRadius: 10,
+  },
+  optionImageContainer: {
+    marginTop: 8,
+    position: 'relative',
+    alignSelf: 'flex-start',
+  },
+  optionImagePreview: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+  },
+  removeImageButton: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: BrandColors.dark,
+    borderRadius: 10,
   },
   addButton: {
     flexDirection: 'row',
@@ -508,5 +580,56 @@ const styles = StyleSheet.create({
   },
   nextButtonTextDisabled: {
     color: '#666666',
+  },
+  correctRadio: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  radioOuter: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  radioOuterActive: {
+    borderColor: '#34C759',
+  },
+  radioInner: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#34C759',
+  },
+  optionInputWithRadio: {
+    flex: 1,
+  },
+  correctToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 16,
+    paddingVertical: 8,
+  },
+  toggleBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  toggleBoxActive: {
+    backgroundColor: BrandColors.primary,
+    borderColor: BrandColors.primary,
+  },
+  correctToggleText: {
+    fontSize: 15,
+    color: BrandColors.white,
+    fontWeight: '500',
   },
 });

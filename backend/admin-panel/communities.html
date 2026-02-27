@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote Admin — Сообщества</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="mobile-header">
+        <span class="logo">🛡️ PhotoVote</span>
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </header>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><span class="nav-icon">📊</span> Дашборд</a></li>
+                <li><a href="users.html"><span class="nav-icon">👥</span> Пользователи</a></li>
+                <li><a href="reports.html"><span class="nav-icon">🚩</span> Жалобы</a></li>
+                <li><a href="communities.html" class="active"><span class="nav-icon">🏘️</span> Сообщества</a></li>
+                <li><a href="knowledge.html"><span class="nav-icon">💡</span> Знания</a></li>
+                <li><a href="predictions.html"><span class="nav-icon">🎯</span> Пари</a></li>
+            </ul>
+            <div class="sidebar-logout">
+                <button onclick="API.logout()">Выйти</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="page-header">
+                <h1>Сообщества</h1>
+                <p>Управление сообществами и вопросами для входа</p>
+            </div>
+
+            <div style="margin-bottom:20px;">
+                <button class="btn btn-primary" onclick="showCreateForm()">+ Создать сообщество</button>
+            </div>
+
+            <!-- Create/Edit Form (hidden by default) -->
+            <div id="community-form" style="display:none;" class="stat-card">
+                <h3 id="form-title">Новое сообщество</h3>
+                <input type="hidden" id="edit-id">
+                <div style="display:grid; gap:12px;">
+                    <div>
+                        <label style="color:var(--text-muted);font-size:13px;">Название</label>
+                        <input id="f-name" class="form-input" placeholder="Киноманы">
+                    </div>
+                    <div>
+                        <label style="color:var(--text-muted);font-size:13px;">Slug</label>
+                        <input id="f-slug" class="form-input" placeholder="cinema">
+                    </div>
+                    <div>
+                        <label style="color:var(--text-muted);font-size:13px;">Описание</label>
+                        <input id="f-description" class="form-input" placeholder="Сообщество для ценителей кино">
+                    </div>
+                    <div style="display:flex;gap:12px;">
+                        <div style="flex:1;">
+                            <label style="color:var(--text-muted);font-size:13px;">Иконка (emoji)</label>
+                            <input id="f-icon" class="form-input" placeholder="🎬"
+                                style="text-align:center;font-size:24px;">
+                        </div>
+                        <div style="flex:1;">
+                            <label style="color:var(--text-muted);font-size:13px;">Мин. правильных</label>
+                            <input id="f-minCorrect" class="form-input" type="number" value="2" min="1" max="10">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Questions section -->
+                <div id="questions-section" style="margin-top:20px;">
+                    <h4 style="color:var(--text-primary);margin-bottom:12px;">Вопросы для входа</h4>
+                    <div id="questions-list"></div>
+                    <button class="btn" style="margin-top:8px;" onclick="addQuestionField()">+ Добавить вопрос</button>
+                </div>
+
+                <div style="display:flex;gap:12px;margin-top:20px;">
+                    <button class="btn btn-primary" onclick="saveCommunity()">Сохранить</button>
+                    <button class="btn" onclick="hideForm()">Отмена</button>
+                </div>
+            </div>
+
+            <div id="content">
+                <div class="spinner"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        requireAuth();
+        let questionCount = 0;
+
+        function addQuestionField(data) {
+            const list = document.getElementById('questions-list');
+            const idx = questionCount++;
+            const q = data || { question: '', options: ['', '', '', ''], correctIndex: 0 };
+
+            const div = document.createElement('div');
+            div.className = 'stat-card';
+            div.style.marginBottom = '12px';
+            div.id = `q-${idx}`;
+            div.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="color:var(--text-primary);">Вопрос ${idx + 1}</strong>
+          <button class="btn" style="padding:4px 8px;font-size:12px;color:#EF4444;" onclick="document.getElementById('q-${idx}').remove()">✕</button>
+        </div>
+        <input class="form-input q-text" placeholder="Текст вопроса" value="${q.question}" style="margin-bottom:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          ${q.options.map((o, i) => `
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="radio" name="correct-${idx}" value="${i}" ${i === q.correctIndex ? 'checked' : ''}>
+              <input class="form-input q-opt" placeholder="Вариант ${i + 1}" value="${o}" style="flex:1;">
+            </div>
+          `).join('')}
+        </div>
+      `;
+            list.appendChild(div);
+        }
+
+        function collectQuestions() {
+            const questions = [];
+            document.querySelectorAll('[id^="q-"]').forEach(div => {
+                const text = div.querySelector('.q-text').value.trim();
+                if (!text) return;
+                const opts = Array.from(div.querySelectorAll('.q-opt')).map(i => i.value.trim());
+                const radio = div.querySelector('input[type="radio"]:checked');
+                questions.push({
+                    question: text,
+                    options: opts,
+                    correctIndex: radio ? parseInt(radio.value) : 0
+                });
+            });
+            return questions;
+        }
+
+        function showCreateForm() {
+            document.getElementById('form-title').textContent = 'Новое сообщество';
+            document.getElementById('edit-id').value = '';
+            document.getElementById('f-name').value = '';
+            document.getElementById('f-slug').value = '';
+            document.getElementById('f-description').value = '';
+            document.getElementById('f-icon').value = '';
+            document.getElementById('f-minCorrect').value = '2';
+            document.getElementById('questions-list').innerHTML = '';
+            questionCount = 0;
+            addQuestionField();
+            addQuestionField();
+            addQuestionField();
+            document.getElementById('community-form').style.display = 'block';
+        }
+
+        function hideForm() {
+            document.getElementById('community-form').style.display = 'none';
+        }
+
+        async function saveCommunity() {
+            const id = document.getElementById('edit-id').value;
+            const data = {
+                name: document.getElementById('f-name').value.trim(),
+                slug: document.getElementById('f-slug').value.trim(),
+                description: document.getElementById('f-description').value.trim(),
+                icon: document.getElementById('f-icon').value.trim(),
+                minCorrect: parseInt(document.getElementById('f-minCorrect').value) || 2,
+                questions: collectQuestions()
+            };
+
+            if (!data.name || !data.slug) return alert('Заполните название и slug');
+
+            try {
+                if (id) {
+                    await API.request(`/admin/communities/${id}`, 'PUT', data);
+                } else {
+                    await API.request('/admin/communities', 'POST', data);
+                }
+                hideForm();
+                loadCommunities();
+            } catch (e) {
+                alert('Ошибка: ' + e.message);
+            }
+        }
+
+        async function deleteCommunity(id, name) {
+            if (!confirm(`Удалить сообщество "${name}"?`)) return;
+            try {
+                await API.request(`/admin/communities/${id}`, 'DELETE');
+                loadCommunities();
+            } catch (e) {
+                alert('Ошибка: ' + e.message);
+            }
+        }
+
+        async function loadCommunities() {
+            const container = document.getElementById('content');
+            try {
+                const communities = await API.request('/admin/communities');
+                if (!communities.length) {
+                    container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">🏘️</div>
+              <div class="empty-text">Нет сообществ</div>
+              <p style="color:var(--text-muted);">Создайте первое сообщество</p>
+            </div>`;
+                    return;
+                }
+
+                container.innerHTML = `
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Название</th>
+                  <th>Slug</th>
+                  <th>Участники</th>
+                  <th>Вопросы</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${communities.map(c => `
+                  <tr>
+                    <td style="font-size:24px;">${c.icon || '🏘️'}</td>
+                    <td><strong>${c.name}</strong><br><span style="font-size:12px;color:var(--text-muted);">${c.description || ''}</span></td>
+                    <td><code>${c.slug}</code></td>
+                    <td>${c._count?.members || 0}</td>
+                    <td>${c._count?.questions || 0}</td>
+                    <td>
+                      <button class="btn" style="padding:4px 10px;font-size:12px;color:#EF4444;" onclick="deleteCommunity('${c.id}', '${c.name}')">Удалить</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+            } catch (e) {
+                container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-text">Ошибка загрузки</div></div>`;
+            }
+        }
+
+        loadCommunities();
+    </script>
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('visible');
+        }
+    </script>
+
+    <style>
+        .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+    </style>
+</body>
+
+</html>

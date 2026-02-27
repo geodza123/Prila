@@ -2,6 +2,7 @@ import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
 import { useUserPolls, useUserProfile } from '@/hooks/useUsers';
+import { api } from '@/lib/api';
 import { Poll } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -197,6 +198,25 @@ export default function UserProfileScreen() {
               )}
             </TouchableOpacity>
           )}
+
+          {/* Кнопка «Написать» — видна подписчикам если автор разрешил */}
+          {currentUser?.id !== id && profile.isFollowing && profile.allowMessages && (
+            <TouchableOpacity
+              style={styles.messageButton}
+              onPress={async () => {
+                try {
+                  const conv = await api.createConversation(profile.id);
+                  router.push(`/chat/${conv.id}`);
+                } catch (error) {
+                  console.error('Failed to create conversation:', error);
+                }
+              }}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="chatbubble-outline" size={18} color={BrandColors.white} />
+              <Text style={styles.messageButtonText}>Написать</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Tabs */}
@@ -249,6 +269,24 @@ export default function UserProfileScreen() {
           </View>
         ) : (
           <View style={styles.infoContainer}>
+            {profile.gender && (
+              <View style={styles.infoRow}>
+                <Ionicons name="person-outline" size={20} color={BrandColors.gray} />
+                <Text style={styles.infoLabel}>Пол</Text>
+                <Text style={styles.infoValue}>
+                  {profile.gender === 'male' ? 'Мужской' : 'Женский'}
+                </Text>
+              </View>
+            )}
+            {profile.birthDate && (
+              <View style={styles.infoRow}>
+                <Ionicons name="gift-outline" size={20} color={BrandColors.gray} />
+                <Text style={styles.infoLabel}>Возраст</Text>
+                <Text style={styles.infoValue}>
+                  {Math.floor((Date.now() - new Date(profile.birthDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000))} лет
+                </Text>
+              </View>
+            )}
             <View style={styles.infoRow}>
               <Ionicons name="calendar-outline" size={20} color={BrandColors.gray} />
               <Text style={styles.infoLabel}>Дата регистрации</Text>
@@ -450,6 +488,22 @@ const styles = StyleSheet.create({
   },
   followingButtonText: {
     color: BrandColors.grayLight,
+  },
+  messageButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 24,
+    marginTop: 10,
+  },
+  messageButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: BrandColors.white,
   },
   tabsContainer: {
     flexDirection: 'row',

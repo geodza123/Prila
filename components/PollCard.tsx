@@ -1,29 +1,62 @@
 import { BrandColors } from '@/constants/theme';
+import { useChangeVote } from '@/hooks/usePolls';
+import { api } from '@/lib/api';
 import { Poll } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
+
+/** Маппинг английских категорий из БД на русские названия */
+const CATEGORY_LABELS: Record<string, string> = {
+  fashion: 'Мода',
+  riddle: 'Загадка',
+  didyouknow: 'Знания',
+  sport: 'Спорт',
+  music: 'Музыка',
+  movies: 'Кино',
+  food: 'Еда',
+  travel: 'Путешествия',
+  tech: 'Технологии',
+  animals: 'Животные',
+  art: 'Искусство',
+  science: 'Наука',
+  nature: 'Природа',
+  gaming: 'Игры',
+  lifestyle: 'Стиль жизни',
+  other: 'Разное',
+  general: 'Общее',
+};
+
+function translateCategory(category: string): string {
+  return CATEGORY_LABELS[category.toLowerCase()] || category;
+}
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   Dimensions,
   ImageBackground,
   Pressable,
   Share,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { ImageViewer } from './ImageViewer';
 import {
   PollCreatorRow,
+  PollImageCarousel,
   PollMenu,
   PollOptions,
   PollResults,
   PollScaleInput,
   PollScaleResults,
 } from './polls';
+import CommentsSheet from './polls/CommentsSheet';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const VOTE_CHANGE_WINDOW_MS = 5 * 60 * 1000;
 
 interface PollCardProps {
   poll: Poll;
@@ -54,12 +87,74 @@ export default function PollCard({
   const [showMenu, setShowMenu] = useState(false);
   const [sliderValue, setSliderValue] = useState(50);
   const [showImageViewer, setShowImageViewer] = useState(false);
+  const [isChangingVote, setIsChangingVote] = useState(false);
+  const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
+
+  const changeVoteMutation = useChangeVote();
 
   // Double tap detection
   const lastTapRef = useRef<number>(0);
+  const singleTapTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const DOUBLE_TAP_DELAY = 300; // ms
+  const [showComments, setShowComments] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
 
+  // Обратная связь для викторин (правильно / неправильно)
+  const [quizFeedback, setQuizFeedback] = useState<{ isCorrect: boolean; xp: number } | null>(null);
 
+  // Стейт для видимости контента (вопрос, варианты, кнопки)
+  const hasImage = !!poll.imageUrl || poll.options.some((opt) => opt.imageUrl);
+  const [showContent, setShowContent] = useState(!hasImage);
+  const fadeAnim = useRef(new Animated.Value(!hasImage ? 1 : 0)).current;
+
+  // Подсказка «Тапните» — только первые 3 раза, потом навсегда скрыта
+  const TAP_HINT_KEY = '@photowite_tap_hint_count';
+  const [shouldShowHint, setShouldShowHint] = useState(false);
+  useEffect(() => {
+    if (!hasImage) return;
+    AsyncStorage.getItem(TAP_HINT_KEY).then((val) => {
+      const count = parseInt(val || '0', 10);
+      if (count < 3) setShouldShowHint(true);
+    });
+  }, [hasImage]);
+
+  // Плавное появление контента
+  useEffect(() => {
+    // Когда контент показывается впервые — засчитываем просмотр подсказки
+    if (showContent && shouldShowHint) {
+      setShouldShowHint(false);
+      AsyncStorage.getItem(TAP_HINT_KEY).then((val) => {
+        const count = parseInt(val || '0', 10);
+        AsyncStorage.setItem(TAP_HINT_KEY, String(count + 1));
+      });
+    }
+    Animated.timing(fadeAnim, {
+      toValue: showContent ? 1 : 0,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  }, [showContent, fadeAnim]);
+
+  // Таймер обратного отсчёта после голосования
+  useEffect(() => {
+    if (!poll.votedAt) {
+      setTimeRemaining(null);
+      return;
+    }
+
+    const votedTime = new Date(poll.votedAt).getTime();
+    const updateTimer = () => {
+      const remaining = VOTE_CHANGE_WINDOW_MS - (Date.now() - votedTime);
+      setTimeRemaining(remaining > 0 ? remaining : 0);
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [poll.votedAt]);
+
+  const isQuiz = poll.type === 'quiz';
+  const canChangeVote = !isQuiz && timeRemaining !== null && timeRemaining > 0;
 
   // Sync with poll data changes
   useEffect(() => {
@@ -69,6 +164,7 @@ export default function PollCard({
     setIsFollowing(poll.creator?.isFollowing || false);
     setLocalTotalVotes(poll.totalVotes);
     setLocalOptions(poll.options);
+    if (!canChangeVote) setIsChangingVote(false);
   }, [poll]);
 
   // Initialize slider value to middle of scale range
@@ -96,6 +192,23 @@ export default function PollCard({
 
   // Handlers
   const handleVote = (optionId: string) => {
+    // Режим смены голоса
+    if (isChangingVote && canChangeVote && !isQuiz) {
+      if (optionId === selectedOption) return;
+      const oldOptionId = selectedOption;
+      setSelectedOption(optionId);
+      setIsChangingVote(false);
+      setLocalOptions((prev) =>
+        prev.map((opt) => {
+          if (opt.id === oldOptionId) return { ...opt, voteCount: Math.max(0, opt.voteCount - 1) };
+          if (opt.id === optionId) return { ...opt, voteCount: opt.voteCount + 1 };
+          return opt;
+        })
+      );
+      changeVoteMutation.mutate({ pollId: poll.id, optionId });
+      return;
+    }
+
     if (poll.hasVoted || isVoting || isOwnPoll) return;
 
     setSelectedOption(optionId);
@@ -104,6 +217,13 @@ export default function PollCard({
     setLocalOptions((prev) =>
       prev.map((opt) => (opt.id === optionId ? { ...opt, voteCount: opt.voteCount + 1 } : opt))
     );
+
+    // Показать обратную связь для quiz
+    if (poll.type === 'quiz' && poll.correctOptionId) {
+      const isCorrect = optionId === poll.correctOptionId;
+      setQuizFeedback({ isCorrect, xp: isCorrect ? 25 : 10 });
+      setTimeout(() => setQuizFeedback(null), 2500);
+    }
 
     onVote(poll.id, optionId);
   };
@@ -164,131 +284,269 @@ export default function PollCard({
 
   const handleReport = () => {
     setShowMenu(false);
-    Alert.alert('Спасибо', 'Ваша жалоба отправлена на модерацию');
+
+    Alert.prompt(
+      'Пожаловаться',
+      'Опишите причину жалобы (спам, порнография, оскорбления и т.д.):',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Отправить',
+          onPress: async (reason?: string) => {
+            if (!reason?.trim()) return;
+            try {
+              await api.reportPoll(poll.id, reason.trim());
+              Alert.alert('Спасибо', 'Ваша жалоба отправлена на модерацию');
+            } catch (error: any) {
+              Alert.alert('Ошибка', error.message || 'Не удалось отправить жалобу');
+            }
+          }
+        }
+      ]
+    );
   };
 
-  const handleNotInterested = () => {
+  const handleNotInterested = async () => {
     setShowMenu(false);
-    Alert.alert('Понятно', 'Мы покажем меньше таких опросов');
+    setIsHidden(true);
+    try {
+      await api.hidePoll(poll.id);
+    } catch {
+      setIsHidden(false);
+    }
   };
 
-  const backgroundImage = poll.imageUrl || poll.options[0]?.imageUrl || null;
 
-  // Double tap to open full-screen image viewer
+
+  const backgroundImage = poll.imageUrl || null;
+  const hasOptionImages = poll.options.some((opt) => opt.imageUrl);
+  const hasCarouselImages = poll.carouselImages && poll.carouselImages.length > 1;
+
+  // Double tap to open full-screen image viewer, Single tap to show/hide content
   const handleImageTap = useCallback(() => {
     const now = Date.now();
     if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      // Double tap detected - open image viewer
+      // Двойной клик - отменяем одинарный, открываем фуллскрин
+      if (singleTapTimeoutRef.current) {
+        clearTimeout(singleTapTimeoutRef.current);
+        singleTapTimeoutRef.current = null;
+      }
       if (backgroundImage) {
         setShowImageViewer(true);
       }
+    } else {
+      // Потенциальный одинарный клик - ждем DOUBLE_TAP_DELAY
+      singleTapTimeoutRef.current = setTimeout(() => {
+        // Если двойного не случилось, переключаем контент
+        setShowContent((prev) => !prev);
+      }, DOUBLE_TAP_DELAY) as unknown as NodeJS.Timeout;
     }
     lastTapRef.current = now;
   }, [backgroundImage]);
 
-  const renderContent = () => (
-    <>
-      {/* Category Badge */}
-      <View style={styles.categoryContainer}>
-        {poll.isOfficial && (
-          <View style={styles.officialBadge}>
-            <Ionicons name="checkmark-circle" size={14} color={BrandColors.primary} />
-            <Text style={styles.officialText}>Официально</Text>
-          </View>
-        )}
-        <View style={styles.categoryBadge}>
-          <Text style={styles.categoryText}>{poll.category}</Text>
-        </View>
-      </View>
-
-      {/* Title */}
-      <View style={styles.titleContainer}>
-        <Text style={styles.title}>{poll.title}</Text>
-      </View>
-
-      {/* Options / Results */}
-      <View style={styles.optionsContainer}>
-        {showResults ? (
-          isScaleType() ? (
-            <PollScaleResults
-              options={localOptions}
-              totalVotes={localTotalVotes}
-              selectedOptionId={selectedOption}
-              isLargeScale={isLargeScale()}
-            />
-          ) : (
-            <PollResults
-              options={localOptions}
-              totalVotes={localTotalVotes}
-              selectedOptionId={selectedOption}
-            />
-          )
-        ) : isScaleType() ? (
-          <PollScaleInput
-            options={localOptions}
-            sliderValue={sliderValue}
-            isVoting={isVoting || false}
-            isLargeScale={isLargeScale()}
-            onSliderChange={setSliderValue}
-            onVote={handleVote}
-            onSliderVote={handleSliderVote}
-          />
-        ) : (
-          <PollOptions options={localOptions} isVoting={isVoting || false} onVote={handleVote} />
-        )}
-      </View>
-
-      {/* XP Hint */}
-      {!showResults && (
-        <View style={styles.xpHint}>
-          <Ionicons name="star" size={14} color={BrandColors.primary} />
-          <Text style={styles.xpHintText}>+10 XP за голосование</Text>
-        </View>
-      )}
-
-      {/* Creator Info + Actions */}
-      <PollCreatorRow
-        creator={poll.creator}
-        isFavorite={isFavorite}
-        isFollowing={isFollowing}
-        isOwnPoll={isOwnPoll}
-        showFollowButton={!!onFollow}
-        onCreatorPress={handleCreatorPress}
-        onFollow={handleFollow}
-        onFavorite={handleFavorite}
-        onShare={handleShare}
-        onOpenMenu={() => setShowMenu(true)}
-      />
-
-      {/* Menu Modal */}
-      <PollMenu
-        visible={showMenu}
-        isFavorite={isFavorite}
-        onClose={() => setShowMenu(false)}
-        onFavorite={handleFavorite}
-        onShare={handleShare}
-        onNotInterested={handleNotInterested}
-        onReport={handleReport}
-      />
-    </>
-  );
+  if (isHidden) return null;
 
   return (
-    <View style={styles.container}>
-      {backgroundImage ? (
-        <Pressable onPress={handleImageTap} style={styles.backgroundImage}>
-          <ImageBackground source={{ uri: backgroundImage }} style={styles.backgroundImage} resizeMode="cover">
+    <View style={styles.card}>
+      {/* Image Section: carouselImages > карусель опций > фоновое фото > ничего */}
+      {hasCarouselImages ? (
+        <PollImageCarousel
+          options={poll.carouselImages!.map((url, i) => ({ id: `carousel-${i}`, text: '', imageUrl: url, voteCount: 0, order: i, pollId: poll.id }))}
+          onImageTap={handleImageTap}
+        />
+      ) : hasOptionImages ? (
+        <PollImageCarousel options={localOptions} onImageTap={handleImageTap} />
+      ) : backgroundImage ? (
+        <Pressable onPress={handleImageTap}>
+          <ImageBackground
+            source={{ uri: backgroundImage }}
+            style={styles.cardImage}
+            resizeMode="cover"
+            imageStyle={styles.cardImageInner}
+          >
             <LinearGradient
-              colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.85)']}
-              style={styles.gradient}
+              colors={['transparent', 'rgba(0,0,0,0.4)']}
+              style={styles.imageOverlay}
             >
-              {renderContent()}
+              <View style={styles.categoryContainer}>
+                <View style={styles.categoryBadge}>
+                  <Text style={styles.categoryText}>{translateCategory(poll.category)}</Text>
+                </View>
+              </View>
             </LinearGradient>
+            {/* Подсказка для новичков (первые 3 раза) */}
+            {!showContent && shouldShowHint && (
+              <View style={styles.tapHintContainer}>
+                <Ionicons name="hand-right-outline" size={28} color="rgba(255,255,255,0.8)" />
+                <Text style={styles.tapHintText}>Тапните для голосования</Text>
+              </View>
+            )}
           </ImageBackground>
         </Pressable>
-      ) : (
-        <View style={[styles.backgroundImage, styles.noImageBackground]}>
-          <View style={styles.gradient}>{renderContent()}</View>
+      ) : null}
+
+      {/* Content Section */}
+      {showContent && (
+        <Animated.View style={[{ opacity: fadeAnim }]}>
+          <View style={styles.contentSection}>
+            {/* Category badges when no image */}
+            {!backgroundImage && (
+              <View style={styles.categoryContainer}>
+                <View style={styles.categoryBadge}>
+                  <Text style={styles.categoryText}>{translateCategory(poll.category)}</Text>
+                </View>
+              </View>
+            )}
+
+            {/* Title */}
+            <View style={styles.titleContainer}>
+              <Text style={styles.title}>{poll.title}</Text>
+            </View>
+
+            {/* Options / Results */}
+            <View style={styles.optionsContainer}>
+              {showResults && !isChangingVote ? (
+                isScaleType() ? (
+                  <PollScaleResults
+                    options={localOptions}
+                    totalVotes={localTotalVotes}
+                    selectedOptionId={selectedOption}
+                    isLargeScale={isLargeScale()}
+                  />
+                ) : (
+                  <PollResults
+                    options={localOptions}
+                    totalVotes={localTotalVotes}
+                    selectedOptionId={selectedOption}
+                    correctOptionId={poll.correctOptionId}
+                  />
+                )
+              ) : isScaleType() ? (
+                <PollScaleInput
+                  options={localOptions}
+                  sliderValue={sliderValue}
+                  isVoting={isVoting || false}
+                  isLargeScale={isLargeScale()}
+                  onSliderChange={setSliderValue}
+                  onVote={handleVote}
+                  onSliderVote={handleSliderVote}
+                />
+              ) : (
+                <PollOptions options={localOptions} isVoting={isVoting || false} onVote={handleVote} />
+              )}
+            </View>
+
+            {/* XP Hint */}
+            {!showResults && (
+              <View style={styles.xpHint}>
+                <Ionicons name="star" size={14} color={BrandColors.primary} />
+                <Text style={styles.xpHintText}>+10 XP за голосование</Text>
+              </View>
+            )}
+
+            {/* Vote Timer */}
+            {showResults && canChangeVote && !isOwnPoll && !isQuiz && (
+              <View style={styles.timerContainer}>
+                <View style={styles.timerLeft}>
+                  <Ionicons name="time-outline" size={16} color={BrandColors.grayLight} />
+                  <Text style={styles.timerText}>
+                    {Math.floor((timeRemaining || 0) / 60000)}:{String(Math.floor(((timeRemaining || 0) % 60000) / 1000)).padStart(2, '0')}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.changeVoteButton, isChangingVote && styles.changeVoteButtonActive]}
+                  onPress={() => setIsChangingVote(!isChangingVote)}
+                >
+                  <Ionicons name="swap-horizontal" size={16} color={isChangingVote ? BrandColors.dark : BrandColors.white} />
+                  <Text style={[styles.changeVoteText, isChangingVote && styles.changeVoteTextActive]}>
+                    {isChangingVote ? 'Отмена' : 'Изменить голос'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Quiz Explanation — показываем после голосования */}
+            {showResults && isQuiz && poll.explanation && (
+              <View style={[styles.explanationContainer, selectedOption === poll.correctOptionId && styles.explanationContainerCorrect]}>
+                <View style={styles.explanationHeader}>
+                  {selectedOption === poll.correctOptionId ? (
+                    <>
+                      <Ionicons name="checkmark-circle" size={18} color="#4CAF50" />
+                      <Text style={[styles.explanationTitle, { color: '#4CAF50' }]}>Отлично, ты угадал!</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Ionicons name="close-circle" size={18} color="#FF6B6B" />
+                      <Text style={[styles.explanationTitle, { color: '#FF6B6B' }]}>Не угадал</Text>
+                    </>
+                  )}
+                </View>
+                <Text style={styles.explanationText}>{poll.explanation}</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Comment Button */}
+          <TouchableOpacity
+            style={styles.commentButton}
+            onPress={() => setShowComments(true)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="chatbubble-outline" size={20} color="rgba(255,255,255,0.7)" />
+            <Text style={styles.commentButtonText}>
+              {poll.commentsCount > 0 ? `${poll.commentsCount} комментари${poll.commentsCount === 1 ? 'й' : poll.commentsCount < 5 ? 'я' : 'ев'}` : 'Комментировать'}
+            </Text>
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+
+      {/* Автор и меню — всегда видимы */}
+      <View style={styles.contentSection}>
+        <PollCreatorRow
+          creator={poll.creator}
+          isFavorite={isFavorite}
+          isFollowing={isFollowing}
+          isOwnPoll={isOwnPoll}
+          showFollowButton={!!onFollow}
+          onCreatorPress={handleCreatorPress}
+          onFollow={handleFollow}
+          onFavorite={handleFavorite}
+          onShare={handleShare}
+          onOpenMenu={() => setShowMenu(true)}
+        />
+
+        {/* Menu Modal */}
+        <PollMenu
+          visible={showMenu}
+          isFavorite={isFavorite}
+          onClose={() => setShowMenu(false)}
+          onFavorite={handleFavorite}
+          onShare={handleShare}
+          onNotInterested={handleNotInterested}
+          onReport={handleReport}
+        />
+      </View>
+
+      {/* Comments Sheet */}
+      <CommentsSheet
+        pollId={poll.id}
+        visible={showComments}
+        onClose={() => setShowComments(false)}
+        commentsCount={poll.commentsCount}
+      />
+
+      {/* Quiz Feedback Overlay */}
+      {quizFeedback && (
+        <View style={[styles.quizFeedbackOverlay, quizFeedback.isCorrect ? styles.quizCorrect : styles.quizIncorrect]}>
+          <Ionicons
+            name={quizFeedback.isCorrect ? 'checkmark-circle' : 'close-circle'}
+            size={48}
+            color={BrandColors.white}
+          />
+          <Text style={styles.quizFeedbackText}>
+            {quizFeedback.isCorrect ? 'Правильно!' : 'Неверно'}
+          </Text>
+          <Text style={styles.quizFeedbackXp}>+{quizFeedback.xp} XP</Text>
         </View>
       )}
 
@@ -305,23 +563,51 @@ export default function PollCard({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
+  card: {
+    marginTop: 12,
+    marginBottom: 8,
+    backgroundColor: BrandColors.darkElevated,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: BrandColors.surfaceBorder,
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 6,
   },
-  backgroundImage: {
+  cardImage: {
     width: '100%',
-    height: '100%',
+    aspectRatio: 4 / 3,
   },
-  noImageBackground: {
-    backgroundColor: BrandColors.dark,
+  cardImageInner: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   },
-  gradient: {
+  imageOverlay: {
     flex: 1,
-    justifyContent: 'flex-end',
-    paddingTop: 100,
-    paddingBottom: 120,
-    paddingHorizontal: 20,
+    justifyContent: 'flex-start',
+    padding: 16,
+  },
+  tapHintContainer: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.15)',
+    zIndex: 10,
+  },
+  tapHintText: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 8,
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: { width: -1, height: 1 },
+    textShadowRadius: 10
+  },
+  contentSection: {
+    padding: 16,
   },
   categoryContainer: {
     flexDirection: 'row',
@@ -346,7 +632,7 @@ const styles = StyleSheet.create({
     color: BrandColors.primary,
   },
   categoryBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    backgroundColor: BrandColors.glow,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -358,32 +644,134 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   titleContainer: {
-    marginBottom: 24,
-    paddingRight: 60,
+    marginBottom: 16,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 24,
+    fontWeight: '800',
     color: BrandColors.white,
-    textAlign: 'left',
-    lineHeight: 36,
-    textShadowColor: 'rgba(0, 0, 0, 0.8)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
+    lineHeight: 32,
+    letterSpacing: -0.5,
   },
   optionsContainer: {
-    marginBottom: 16,
-    minHeight: 180, // Prevents layout shift when switching between input and results
+    marginBottom: 12,
   },
   xpHint: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   xpHintText: {
     fontSize: 13,
     color: BrandColors.grayLight,
+  },
+  timerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  timerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  timerText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: BrandColors.grayLight,
+    fontVariant: ['tabular-nums'],
+  },
+  changeVoteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: BrandColors.surfaceHover,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  changeVoteButtonActive: {
+    backgroundColor: BrandColors.white,
+  },
+  changeVoteText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: BrandColors.white,
+  },
+  changeVoteTextActive: {
+    color: BrandColors.dark,
+  },
+  commentButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: BrandColors.surfaceBorder,
+  },
+  commentButtonText: {
+    fontSize: 13,
+    color: BrandColors.textSecondary,
+  },
+  quizFeedbackOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 100,
+    borderRadius: 16,
+    gap: 8,
+  },
+  quizCorrect: {
+    backgroundColor: 'rgba(34, 197, 94, 0.85)',
+  },
+  quizIncorrect: {
+    backgroundColor: 'rgba(239, 68, 68, 0.85)',
+  },
+  quizFeedbackText: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: BrandColors.white,
+  },
+  quizFeedbackXp: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  explanationContainer: {
+    marginTop: 12,
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.25)',
+    borderRadius: 12,
+    padding: 14,
+  },
+  explanationContainerCorrect: {
+    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+    borderColor: 'rgba(76, 175, 80, 0.25)',
+  },
+  explanationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  explanationTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFD700',
+  },
+  explanationText: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.85)',
+    lineHeight: 20,
   },
 });

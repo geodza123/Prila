@@ -1,5 +1,6 @@
 import { FastifyReply, FastifyRequest } from 'fastify'
 import { AuthService } from '../services/auth.service'
+import { notificationsService } from '../services/notifications.service'
 import { LoginRequest, RegisterRequest } from '../types'
 
 interface ForgotPasswordRequest {
@@ -212,6 +213,50 @@ export class AuthController {
       return reply.code(500).send({
         error: 'Internal Server Error',
         message: 'Failed to reset password'
+      })
+    }
+  }
+
+  /**
+   * POST /auth/push-token - Save push notification token
+   */
+  async savePushToken(request: FastifyRequest, reply: FastifyReply) {
+    try {
+      const userId = (request as any).userId
+      const { pushToken } = request.body as { pushToken: string }
+
+      if (!pushToken) {
+        return reply.code(400).send({
+          error: 'Bad Request',
+          message: 'Push token is required'
+        })
+      }
+
+      await notificationsService.savePushToken(userId, pushToken)
+
+      return reply.send({ success: true })
+    } catch (error) {
+      console.error('Save push token error:', error)
+      return reply.code(500).send({
+        error: 'Internal Server Error',
+        message: 'Failed to save push token'
+      })
+    }
+  }
+
+  /**
+   * DELETE /auth/push-token - Remove push token
+   */
+  async removePushToken(request: FastifyRequest, reply: FastifyReply) {
+    try {
+      const userId = (request as any).userId
+      await notificationsService.removePushToken(userId)
+      return reply.send({ success: true })
+    } catch (error) {
+      console.error('Remove push token error:', error)
+      return reply.code(500).send({
+        error: 'Internal Server Error',
+        message: 'Failed to remove push token'
       })
     }
   }

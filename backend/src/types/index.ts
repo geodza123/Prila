@@ -21,11 +21,14 @@ export interface CreatePollRequest {
   title: string
   category: string
   imageUrl?: string
+  carouselImages?: string[]
+  communityId?: string
   options: Array<{
     text: string
     imageUrl?: string
   }>
   endsAt?: string
+  correctOptionIndex?: number
 }
 
 export interface VoteRequest {
@@ -36,6 +39,10 @@ export interface VoteRequest {
 export interface UpdateProfileRequest {
   username?: string
   avatar?: string
+  hideEmail?: boolean
+  gender?: string
+  birthDate?: string
+  allowMessages?: boolean
 }
 
 /* ==========================================================================

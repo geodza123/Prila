@@ -1,5 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { mixpanel } from '@/lib/mixpanel'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pollKeys } from './usePolls'
 import { userKeys } from './useUsers'
 
@@ -24,6 +25,9 @@ export function useFollowUser() {
   return useMutation({
     mutationFn: (userId: string) => api.followUser(userId),
     onSuccess: (_, userId) => {
+      // Track analytics
+      mixpanel.track('Follow User', { followedUserId: userId })
+
       // Invalidate polls to update isFollowing status
       queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
       // Invalidate user profile to update isFollowing and stats

@@ -27,16 +27,40 @@ export const Colors = {
   },
 };
 
-// PhotoVote Brand Colors
+// PhotoVote Brand Colors — Premium Dark Purple Theme
 export const BrandColors = {
-  primary: '#8B5CF6', // Фирменный фиолетовый цвет
+  // Core
+  primary: '#8B5CF6',
   primaryDark: '#7C3AED',
-  dark: '#0A0A0A', // Темный фон
+  primaryLight: '#A78BFA',
+
+  // Backgrounds — глубокий тёмный с фиолетовым подтоном
+  dark: '#050510',
+  darkElevated: '#0C0C1E',
+
+  // Surfaces — карточки и элементы (glassmorphism)
+  surface: 'rgba(255, 255, 255, 0.04)',
+  surfaceHover: 'rgba(255, 255, 255, 0.08)',
+  surfaceBorder: 'rgba(255, 255, 255, 0.06)',
+
+  // Glow / Neon
+  glow: 'rgba(139, 92, 246, 0.35)',
+  glowStrong: 'rgba(139, 92, 246, 0.6)',
+
+  // Text
   white: '#FFFFFF',
   black: '#000000',
-  gray: '#666666', // Для юридического текста
+  textSecondary: 'rgba(255, 255, 255, 0.55)',
+  textMuted: 'rgba(255, 255, 255, 0.3)',
+
+  // Neutral
+  gray: '#666666',
   grayLight: '#999999',
-  error: '#EF4444', // Error red color
+
+  // Status
+  success: '#22C55E',
+  error: '#EF4444',
+  warning: '#F59E0B',
 };
 
 export const Fonts = Platform.select({

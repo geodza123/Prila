@@ -2,13 +2,22 @@ import React, { createContext, ReactNode, useCallback, useContext, useState } fr
 
 export type AnswerType = 'options' | 'yesno' | 'scale';
 
+export interface OptionData {
+  text: string;
+}
+
 export interface CreatePollData {
   category: string | null;
+  communityId: string | null;
+  communityName: string | null;
   imageUri: string | null;
-  imageUrl: string | null; // URL after upload to S3
+  imageUrl: string | null;
+  carouselImageUris: string[];
+  carouselImageUrls: string[];
   question: string;
   answerType: AnswerType;
-  options: string[];
+  options: OptionData[];
+  correctOptionIndex: number | null;
   scaleFrom: number;
   scaleTo: number;
   isUploading: boolean;
@@ -18,11 +27,15 @@ export interface CreatePollData {
 interface CreatePollContextType {
   pollData: CreatePollData;
   setCategory: (category: string) => void;
+  setCommunity: (id: string | null, name: string | null) => void;
   setImageUri: (uri: string | null) => void;
   setImageUrl: (url: string | null) => void;
+  setCarouselImageUris: (uris: string[]) => void;
+  setCarouselImageUrls: (urls: string[]) => void;
   setQuestion: (question: string) => void;
   setAnswerType: (type: AnswerType) => void;
-  setOptions: (options: string[]) => void;
+  setOptions: (options: OptionData[]) => void;
+  setCorrectOptionIndex: (index: number | null) => void;
   setScale: (from: number, to: number) => void;
   setIsUploading: (isUploading: boolean) => void;
   setUploadError: (error: string | null) => void;
@@ -32,11 +45,16 @@ interface CreatePollContextType {
 
 const initialPollData: CreatePollData = {
   category: null,
+  communityId: null,
+  communityName: null,
   imageUri: null,
   imageUrl: null,
+  carouselImageUris: [],
+  carouselImageUrls: [],
   question: '',
   answerType: 'options',
-  options: ['', ''],
+  options: [{ text: '' }, { text: '' }],
+  correctOptionIndex: null,
   scaleFrom: 1,
   scaleTo: 10,
   isUploading: false,
@@ -52,12 +70,24 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
     setPollData(prev => ({ ...prev, category }));
   }, []);
 
+  const setCommunity = useCallback((communityId: string | null, communityName: string | null) => {
+    setPollData(prev => ({ ...prev, communityId, communityName }));
+  }, []);
+
   const setImageUri = useCallback((uri: string | null) => {
     setPollData(prev => ({ ...prev, imageUri: uri }));
   }, []);
 
   const setImageUrl = useCallback((url: string | null) => {
     setPollData(prev => ({ ...prev, imageUrl: url }));
+  }, []);
+
+  const setCarouselImageUris = useCallback((carouselImageUris: string[]) => {
+    setPollData(prev => ({ ...prev, carouselImageUris }));
+  }, []);
+
+  const setCarouselImageUrls = useCallback((carouselImageUrls: string[]) => {
+    setPollData(prev => ({ ...prev, carouselImageUrls }));
   }, []);
 
   const setQuestion = useCallback((question: string) => {
@@ -68,8 +98,12 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
     setPollData(prev => ({ ...prev, answerType }));
   }, []);
 
-  const setOptions = useCallback((options: string[]) => {
+  const setOptions = useCallback((options: OptionData[]) => {
     setPollData(prev => ({ ...prev, options }));
+  }, []);
+
+  const setCorrectOptionIndex = useCallback((correctOptionIndex: number | null) => {
+    setPollData(prev => ({ ...prev, correctOptionIndex }));
   }, []);
 
   const setScale = useCallback((scaleFrom: number, scaleTo: number) => {
@@ -94,7 +128,7 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
     if (!category || !question.trim()) return false;
 
     if (answerType === 'options') {
-      const filledOptions = options.filter(opt => opt.trim().length > 0);
+      const filledOptions = options.filter(opt => opt.text.trim().length > 0);
       return filledOptions.length >= 2;
     }
 
@@ -102,7 +136,6 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
       return scaleFrom < scaleTo;
     }
 
-    // yesno is always valid if question exists
     return true;
   }, [pollData]);
 
@@ -111,11 +144,15 @@ export function CreatePollProvider({ children }: { children: ReactNode }) {
       value={{
         pollData,
         setCategory,
+        setCommunity,
         setImageUri,
         setImageUrl,
+        setCarouselImageUris,
+        setCarouselImageUrls,
         setQuestion,
         setAnswerType,
         setOptions,
+        setCorrectOptionIndex,
         setScale,
         setIsUploading,
         setUploadError,

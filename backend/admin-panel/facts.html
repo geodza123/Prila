@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote Admin — Факты</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="mobile-header">
+        <span class="logo">🛡️ PhotoVote</span>
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </header>
+    <div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">🛡️ <span>PhotoVote</span></div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><span class="nav-icon">📊</span> Дашборд</a></li>
+                <li><a href="users.html"><span class="nav-icon">👥</span> Пользователи</a></li>
+                <li><a href="reports.html"><span class="nav-icon">🚩</span> Жалобы</a></li>
+                <li><a href="communities.html"><span class="nav-icon">🏘️</span> Сообщества</a></li>
+                <li><a href="facts.html" class="active"><span class="nav-icon">💡</span> Факты</a></li>
+                <li><a href="predictions.html"><span class="nav-icon">🎯</span> Пари</a></li>
+            </ul>
+            <div class="sidebar-logout">
+                <button onclick="API.logout()">Выйти</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="page-header">
+                <h1>💡 А вы знали?</h1>
+                <p>Создание и управление quiz-фактами</p>
+            </div>
+
+            <!-- Форма создания -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h2>Новый факт</h2>
+                <form id="fact-form" style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
+                    <div class="form-group">
+                        <label for="title">Вопрос / Утверждение</label>
+                        <input type="text" id="title" placeholder="Пример: У осьминога три сердца 🐙" required>
+                    </div>
+
+                    <div style="display: flex; gap: 12px;">
+                        <div class="form-group" style="flex:1">
+                            <label for="option1">Вариант 1</label>
+                            <input type="text" id="option1" value="Правда" required>
+                        </div>
+                        <div class="form-group" style="flex:1">
+                            <label for="option2">Вариант 2</label>
+                            <input type="text" id="option2" value="Миф" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="correctIndex">Правильный ответ</label>
+                        <select id="correctIndex">
+                            <option value="0">Вариант 1 (Правда)</option>
+                            <option value="1">Вариант 2 (Миф)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="explanation">Объяснение (показывается после ответа)</label>
+                        <textarea id="explanation" rows="3" placeholder="Расскажите почему это правда или миф..."
+                            required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submit-btn">Создать факт</button>
+                    <div class="error-msg" id="form-error" style="display:none;"></div>
+                    <div class="success-msg" id="form-success" style="display:none;"></div>
+                </form>
+            </div>
+
+            <!-- Список существующих фактов -->
+            <div class="card">
+                <h2>Существующие факты</h2>
+                <div id="facts-list" style="margin-top: 16px;">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        if (!API.getToken()) window.location.href = 'index.html';
+
+        // Загрузка фактов
+        async function loadFacts() {
+            const container = document.getElementById('facts-list');
+            try {
+                const facts = await API.get('/admin/facts');
+                if (!facts.length) {
+                    container.innerHTML = '<p style="color:#888;">Фактов пока нет</p>';
+                    return;
+                }
+
+                container.innerHTML = facts.map(fact => {
+                    const correctOpt = fact.options.find(o => o.id === fact.correctOptionId);
+                    return `
+            <div style="padding: 16px; background: rgba(255,255,255,0.05); border-radius: 12px; margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                  <strong style="font-size: 16px;">${fact.title}</strong>
+                  <div style="margin-top: 6px; color: #aaa; font-size: 13px;">
+                    Ответ: <span style="color: #4ade80;">${correctOpt ? correctOpt.text : '—'}</span>
+                    &nbsp;|&nbsp; Голосов: ${fact._count?.votes || 0}
+                  </div>
+                  ${fact.explanation ? `<div style="margin-top: 6px; color: #888; font-size: 12px; font-style: italic;">${fact.explanation}</div>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p style="color:#f87171;">Ошибка: ${err.message}</p>`;
+            }
+        }
+
+        // Создание факта
+        document.getElementById('fact-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            const errorEl = document.getElementById('form-error');
+            const successEl = document.getElementById('form-success');
+
+            btn.disabled = true;
+            btn.textContent = 'Создание...';
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
+            try {
+                const title = document.getElementById('title').value;
+                const option1 = document.getElementById('option1').value;
+                const option2 = document.getElementById('option2').value;
+                const correctIndex = parseInt(document.getElementById('correctIndex').value);
+                const explanation = document.getElementById('explanation').value;
+
+                await API.post('/admin/facts', {
+                    title,
+                    options: [option1, option2],
+                    correctIndex,
+                    explanation,
+                });
+
+                successEl.textContent = '✅ Факт создан!';
+                successEl.style.display = 'block';
+                document.getElementById('title').value = '';
+                document.getElementById('explanation').value = '';
+                loadFacts();
+            } catch (err) {
+                errorEl.textContent = err.message || 'Ошибка создания';
+                errorEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Создать факт';
+            }
+        });
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('open');
+        }
+
+        loadFacts();
+    </script>
+
+    <style>
+        .success-msg {
+            padding: 12px 16px;
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            border-radius: 8px;
+            color: #4ade80;
+            font-size: 14px;
+        }
+
+        .error-msg {
+            padding: 12px 16px;
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            border-radius: 8px;
+            color: #f87171;
+            font-size: 14px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 14px;
+            resize: vertical;
+        }
+    </style>
+</body>
+
+</html>

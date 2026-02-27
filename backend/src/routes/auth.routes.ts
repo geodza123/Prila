@@ -21,6 +21,16 @@ export default async function authRoutes(app: FastifyInstance) {
 
   // POST /auth/reset-password - Reset password with token
   app.post('/reset-password', authController.resetPassword.bind(authController))
+
+  // POST /auth/push-token - Save push notification token
+  app.post('/push-token', {
+    preHandler: authMiddleware
+  }, authController.savePushToken.bind(authController))
+
+  // DELETE /auth/push-token - Remove push token (on logout)
+  app.delete('/push-token', {
+    preHandler: authMiddleware
+  }, authController.removePushToken.bind(authController))
 }
 
 /* ==========================================================================

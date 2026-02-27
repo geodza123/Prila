@@ -41,4 +41,14 @@ export default async function pollsRoutes(app: FastifyInstance) {
   app.delete<{ Params: PollParams }>('/:id', {
     preHandler: authMiddleware
   }, (request, reply) => pollsController.deletePoll(request, reply))
+
+  // POST /polls/:id/hide - Hide poll ("Not interested") (requires auth)
+  app.post<{ Params: PollParams }>('/:id/hide', {
+    preHandler: authMiddleware
+  }, (request, reply) => pollsController.hidePoll(request, reply))
+
+  // POST /polls/:id/report - Report poll (requires auth)
+  app.post<{ Params: PollParams; Body: { reason: string } }>('/:id/report', {
+    preHandler: authMiddleware
+  }, (request, reply) => pollsController.reportPoll(request, reply))
 }

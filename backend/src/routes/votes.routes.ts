@@ -13,4 +13,7 @@ export default async function votesRoutes(app: FastifyInstance) {
 
   // GET /votes/history - Get voting history
   app.get('/history', votesController.getHistory.bind(votesController))
+
+  // PUT /votes/:pollId - Change vote within 5-min window
+  app.put('/:pollId', votesController.changeVote.bind(votesController))
 }

@@ -1,5 +1,6 @@
 import { api } from '@/lib/api'
 import { Poll, PollFilters, VoteRequest } from '@/lib/apiTypes'
+import { mixpanel } from '@/lib/mixpanel'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -82,6 +83,7 @@ export function useVote() {
             ...poll,
             hasVoted: true,
             votedOptionId: variables.optionId,
+            votedAt: new Date().toISOString(),
             totalVotes: poll.totalVotes + 1,
             options: poll.options.map((opt) =>
               opt.id === variables.optionId
@@ -93,11 +95,52 @@ export function useVote() {
       })
     },
     onSuccess: (response, variables) => {
+      // Track analytics
+      mixpanel.track('Vote Cast', { pollId: variables.pollId, optionId: variables.optionId })
+
       // Only update specific poll detail, not the whole list
       queryClient.invalidateQueries({ queryKey: pollKeys.detail(variables.pollId) })
     },
     onError: (_, variables) => {
       // Revert on error - refetch the list
+      queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
+    },
+  })
+}
+
+/**
+ * Change vote within 5-minute window
+ */
+export function useChangeVote() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: { pollId: string; optionId: string }) =>
+      api.changeVote(data.pollId, data.optionId),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: pollKeys.lists() })
+
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) => {
+          if (poll.id !== variables.pollId) return poll
+          const oldOptionId = poll.votedOptionId
+          return {
+            ...poll,
+            votedOptionId: variables.optionId,
+            options: poll.options.map((opt) => {
+              if (opt.id === oldOptionId) return { ...opt, voteCount: Math.max(0, opt.voteCount - 1) }
+              if (opt.id === variables.optionId) return { ...opt, voteCount: opt.voteCount + 1 }
+              return opt
+            }),
+          }
+        })
+      })
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: pollKeys.detail(variables.pollId) })
+    },
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: pollKeys.lists() })
     },
   })

@@ -1,20 +1,27 @@
-import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import multipart from '@fastify/multipart'
 import fastifyStatic from '@fastify/static'
+import 'dotenv/config'
+import Fastify from 'fastify'
 import path from 'path'
+import { Server } from 'socket.io'
 import { prisma } from './lib/prisma'
+import { setupSocketHandlers } from './socket/chat.handler'
 
 // Import routes
+import adminRoutes from './routes/admin.routes'
 import authRoutes from './routes/auth.routes'
-import pollsRoutes from './routes/polls.routes'
-import votesRoutes from './routes/votes.routes'
+import commentsRoutes from './routes/comments.routes'
+import communitiesRoutes from './routes/communities.routes'
 import favoritesRoutes from './routes/favorites.routes'
+import followsRoutes from './routes/follows.routes'
+import messagesRoutes from './routes/messages.routes'
+import pollsRoutes from './routes/polls.routes'
+import predictionsRoutes from './routes/predictions.routes'
 import profileRoutes from './routes/profile.routes'
 import uploadRoutes from './routes/upload.routes'
-import followsRoutes from './routes/follows.routes'
 import usersRoutes from './routes/users.routes'
-import adminRoutes from './routes/admin.routes'
+import votesRoutes from './routes/votes.routes'
 
 const PORT = parseInt(process.env.PORT || '3000')
 const HOST = process.env.HOST || '0.0.0.0'
@@ -70,6 +77,10 @@ app.register(uploadRoutes, { prefix: '/api/upload' })
 app.register(followsRoutes, { prefix: '/api/follows' })
 app.register(usersRoutes, { prefix: '/api/users' })
 app.register(adminRoutes, { prefix: '/api/admin' })
+app.register(communitiesRoutes, { prefix: '/api/communities' })
+app.register(commentsRoutes, { prefix: '/api/comments' })
+app.register(messagesRoutes, { prefix: '/api/messages' })
+app.register(predictionsRoutes, { prefix: '/api/predictions' })
 
 // Serve admin panel static files
 app.register(fastifyStatic, {
@@ -116,6 +127,17 @@ const start = async () => {
 
     // Start listening
     await app.listen({ port: PORT, host: HOST })
+
+    // Attach Socket.IO to the HTTP server
+    const io = new Server(app.server, {
+      cors: {
+        origin: '*',
+        methods: ['GET', 'POST']
+      }
+    })
+    setupSocketHandlers(io)
+    app.log.info('Socket.IO attached to server')
+
     app.log.info(`Server running on http://${HOST}:${PORT}`)
     app.log.info(`Environment: ${process.env.NODE_ENV || 'development'}`)
   } catch (err) {

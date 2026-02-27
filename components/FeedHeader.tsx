@@ -1,59 +1,60 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+type FeedTab = 'poll' | 'knowledge' | 'predictions' | 'following'
 
 interface FeedHeaderProps {
-  activeTab: 'poll' | 'quiz' | 'following';
-  onTabChange: (tab: 'poll' | 'quiz' | 'following') => void;
+  activeTab: FeedTab;
+  onTabChange: (tab: FeedTab) => void;
   onFilterPress: () => void;
 }
 
+const TABS: { key: FeedTab; label: string }[] = [
+  { key: 'poll', label: 'Опросы' },
+  { key: 'knowledge', label: 'Знания' },
+  { key: 'predictions', label: 'Пари' },
+  { key: 'following', label: 'Подписки' },
+]
+
 export default function FeedHeader({ activeTab, onTabChange, onFilterPress }: FeedHeaderProps) {
+  const router = useRouter();
+
   return (
     <BlurView intensity={80} tint="dark" style={styles.container}>
       <View style={styles.content}>
-        {/* Tabs */}
-        <View style={styles.tabsContainer}>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'poll' && styles.activeTab]}
-            onPress={() => onTabChange('poll')}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.tabText, activeTab === 'poll' && styles.activeTabText]}>
-              Опросы
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'quiz' && styles.activeTab]}
-            onPress={() => onTabChange('quiz')}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.tabText, activeTab === 'quiz' && styles.activeTabText]}>
-              Викторины
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'following' && styles.activeTab]}
-            onPress={() => onTabChange('following')}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.tabText, activeTab === 'following' && styles.activeTabText]}>
-              Подписки
-            </Text>
-          </TouchableOpacity>
+        {/* Табы */}
+        <View style={styles.tabsRow}>
+          {TABS.map(tab => {
+            const isActive = activeTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={[styles.tab, isActive && styles.activeTab]}
+                onPress={() => onTabChange(tab.key)}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[styles.tabText, isActive && styles.activeTabText]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
-        {/* Filter Button */}
+        {/* Кнопка сообществ */}
         <TouchableOpacity
-          style={styles.filterButton}
-          onPress={onFilterPress}
+          style={styles.actionButton}
+          onPress={() => router.push('/communities')}
           activeOpacity={0.7}
         >
-          <IconSymbol size={24} name="line.3.horizontal.decrease.circle" color={BrandColors.white} />
+          <Ionicons name="people" size={18} color={BrandColors.white} />
         </TouchableOpacity>
       </View>
     </BlurView>
@@ -68,42 +69,52 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 10,
     paddingTop: 54,
-    paddingBottom: 16,
+    paddingBottom: 14,
   },
   content: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 12,
+    gap: 8,
   },
-  tabsContainer: {
+  tabsRow: {
+    flex: 1,
     flexDirection: 'row',
-    gap: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    borderRadius: 24,
-    padding: 4,
+    backgroundColor: BrandColors.surface,
+    borderRadius: 22,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: BrandColors.surfaceBorder,
   },
   tab: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
     borderRadius: 20,
   },
   activeTab: {
     backgroundColor: BrandColors.primary,
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    elevation: 6,
   },
   tabText: {
-    fontSize: 15,
+    fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: BrandColors.textSecondary,
   },
   activeTabText: {
     color: BrandColors.white,
   },
-  filterButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+  actionButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: BrandColors.surface,
+    borderWidth: 1,
+    borderColor: BrandColors.surfaceBorder,
     justifyContent: 'center',
     alignItems: 'center',
   },

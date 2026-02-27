@@ -21,11 +21,12 @@ export class AuthService {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS)
 
-    // Create user
+    // Create user with auto-generated username from email prefix
     const user = await prisma.user.create({
       data: {
         email,
-        password: hashedPassword
+        password: hashedPassword,
+        username: email.split('@')[0]
       }
     })
 
@@ -43,8 +44,12 @@ export class AuthService {
         phone: user.phone,
         username: user.username,
         avatar: user.avatar,
+        hideEmail: user.hideEmail,
         xp: user.xp,
         level: user.level,
+        gender: user.gender,
+        birthDate: user.birthDate,
+        allowMessages: user.allowMessages,
         createdAt: user.createdAt
       }
     }
@@ -80,8 +85,12 @@ export class AuthService {
         phone: user.phone,
         username: user.username,
         avatar: user.avatar,
+        hideEmail: user.hideEmail,
         xp: user.xp,
         level: user.level,
+        gender: user.gender,
+        birthDate: user.birthDate,
+        allowMessages: user.allowMessages,
         createdAt: user.createdAt
       }
     }
@@ -99,8 +108,12 @@ export class AuthService {
         phone: true,
         username: true,
         avatar: true,
+        hideEmail: true,
         xp: true,
         level: true,
+        gender: true,
+        birthDate: true,
+        allowMessages: true,
         createdAt: true
       }
     })
@@ -314,6 +327,8 @@ async verifyCode(phone: string, code: string): Promise<{ token: string; user: an
       avatar: user.avatar,
       xp: user.xp,
       level: user.level,
+      gender: user.gender,
+      birthDate: user.birthDate,
       createdAt: user.createdAt
     }
   }

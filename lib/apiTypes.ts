@@ -6,8 +6,12 @@ export interface User {
   phone: string | null
   username: string | null
   avatar: string | null
+  hideEmail: boolean
   xp: number
   level: number
+  gender: string | null
+  birthDate: string | null
+  allowMessages: boolean
   createdAt: string
 }
 
@@ -20,11 +24,27 @@ export interface PollOption {
   order: number
 }
 
+export interface CommentUser {
+  id: string
+  username: string | null
+  avatar: string | null
+  level: number
+}
+
+export interface Comment {
+  id: string
+  text: string
+  createdAt: string
+  pollId: string
+  user: CommentUser
+}
+
 export interface PollCreator {
   id: string
   username: string | null
   email?: string
   avatar: string | null
+  hideEmail?: boolean
   level?: number
   isFollowing?: boolean
 }
@@ -34,6 +54,7 @@ export interface Poll {
   title: string
   category: string
   imageUrl: string | null
+  carouselImages?: string[]
   creatorId: string
   creator?: PollCreator
   options: PollOption[]
@@ -41,8 +62,13 @@ export interface Poll {
   favoritesCount: number
   hasVoted?: boolean
   votedOptionId?: string | null
+  votedAt?: string | null
   isFavorite?: boolean
   isOfficial: boolean
+  type?: 'poll' | 'quiz'
+  correctOptionId?: string | null
+  explanation?: string | null
+  commentsCount: number
   status: 'active' | 'ended'
   endsAt: string | null
   createdAt: string
@@ -133,11 +159,14 @@ export interface CreatePollRequest {
   title: string
   category: string
   imageUrl?: string
+  carouselImages?: string[]
+  communityId?: string
   options: Array<{
     text: string
     imageUrl?: string
   }>
   endsAt?: string
+  correctOptionIndex?: number
 }
 
 export interface VoteRequest {
@@ -150,6 +179,15 @@ export interface VoteResponse {
   xpEarned: number
 }
 
+export interface CommentsResponse {
+  comments: Comment[]
+  total: number
+}
+
+export interface CreateCommentRequest {
+  text: string
+}
+
 export interface AddFavoriteRequest {
   pollId: string
 }
@@ -157,6 +195,10 @@ export interface AddFavoriteRequest {
 export interface UpdateProfileRequest {
   username?: string
   avatar?: string
+  hideEmail?: boolean
+  gender?: string | null
+  birthDate?: string | null
+  allowMessages?: boolean
 }
 
 export interface PresignedUrlRequest {
@@ -188,9 +230,12 @@ export interface PaginationParams {
 // Poll Filters
 export interface PollFilters extends PaginationParams {
   category?: string
+  categories?: string[] // для объединённых фильтров (knowledge = didyouknow + riddle)
   status?: 'active' | 'ended'
   sort?: 'new' | 'popular' | 'trending'
   isOfficial?: boolean
+  type?: 'poll' | 'quiz'
+  communityId?: string
   followingOnly?: boolean
 }
 
@@ -202,6 +247,11 @@ export interface UserProfile {
   avatar: string | null
   level: number
   xp: number
+  levelName?: string
+  levelProgress?: number
+  xpToNext?: number
+  gender: string | null
+  birthDate: string | null
   createdAt: string
   stats: {
     polls: number
@@ -211,6 +261,7 @@ export interface UserProfile {
     following: number
   }
   isFollowing: boolean
+  allowMessages: boolean
 }
 
 // Follow types
@@ -231,4 +282,71 @@ export interface FollowersResponse {
 export interface FollowingResponse {
   following: FollowUser[]
   total: number
+}
+
+// DM Chat types
+export interface ConversationMessage {
+  id: string
+  content: string
+  createdAt: string
+  conversationId: string
+  senderId: string
+  sender: {
+    id: string
+    username: string | null
+    avatar: string | null
+  }
+}
+
+export interface ConversationListItem {
+  id: string
+  updatedAt: string
+  otherUser: {
+    id: string
+    username: string | null
+    avatar: string | null
+    level: number
+  } | null
+  lastMessage: ConversationMessage | null
+  unreadCount: number
+}
+
+export interface ConversationMessagesResponse {
+  messages: ConversationMessage[]
+  nextCursor: string | null
+}
+
+// Communities
+export interface Community {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  coverUrl: string | null
+  icon: string | null
+  membersCount: number
+  minCorrect: number
+  isMember: boolean
+  memberInfo: { id: string; score: number; joinedAt: string } | null
+  questions?: CommunityQuestion[]
+}
+
+export interface CommunityQuestion {
+  id: string
+  question: string
+  options: string[]
+}
+
+export interface JoinCommunityResult {
+  passed: boolean
+  correctCount: number
+  totalQuestions: number
+  minRequired: number
+  xpEarned?: number
+  results: {
+    questionId: string
+    selectedIndex: number
+    correctIndex: number
+    isCorrect: boolean
+  }[]
 }

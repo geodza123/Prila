@@ -1,7 +1,8 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { BrandColors } from '@/constants/theme';
+import GlassView from '@/components/ui/GlassView';
 import { PollOption } from '@/lib/apiTypes';
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface PollOptionsProps {
   options: PollOption[];
@@ -15,17 +16,13 @@ export default function PollOptions({ options, isVoting, onVote }: PollOptionsPr
       {options.map((option) => (
         <TouchableOpacity
           key={option.id}
-          style={styles.voteButton}
           onPress={() => onVote(option.id)}
-          activeOpacity={0.8}
+          activeOpacity={0.75}
           disabled={isVoting}
         >
-          {option.imageUrl && (
-            <Image source={{ uri: option.imageUrl }} style={styles.optionImage} resizeMode="cover" />
-          )}
-          <View style={styles.voteButtonContent}>
+          <GlassView glowBorder style={styles.voteButton}>
             <Text style={styles.voteButtonText}>{option.text}</Text>
-          </View>
+          </GlassView>
         </TouchableOpacity>
       ))}
     </View>
@@ -34,27 +31,22 @@ export default function PollOptions({ options, isVoting, onVote }: PollOptionsPr
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: 10,
   },
   voteButton: {
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  optionImage: {
-    width: '100%',
-    height: 120,
-  },
-  voteButtonContent: {
     paddingVertical: 16,
     paddingHorizontal: 20,
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 4,
   },
   voteButtonText: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     color: BrandColors.white,
     textAlign: 'center',
+    letterSpacing: 0.3,
   },
 });
