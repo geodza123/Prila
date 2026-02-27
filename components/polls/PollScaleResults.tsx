@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sliderResultValue: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     textAlign: 'center',
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sliderMinMax: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.grayLight,
     minWidth: 30,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     color: BrandColors.primary,
   },
   scaleResultPercent: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.grayLight,
   },
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }],
   },
   distributionButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.primary,
   },
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   summaryValue: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.primary,
   },
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
     color: '#10B981',
   },
   summaryLabel: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.grayLight,
     marginTop: 4,
   },

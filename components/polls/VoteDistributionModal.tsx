@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     title: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: BrandColors.white,
     },
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
     },
     statValue: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: BrandColors.white,
     },
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
         color: '#10B981',
     },
     statLabel: {
-        fontSize: 10,
+        fontSize: 13,
         color: BrandColors.grayLight,
         marginTop: 2,
     },
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     scrollHintText: {
-        fontSize: 12,
+        fontSize: 13,
         color: BrandColors.grayLight,
     },
     chartScrollContent: {
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     barPercentage: {
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: '600',
         color: BrandColors.grayLight,
         marginBottom: 4,
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
         elevation: 10,
     },
     barLabel: {
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '500',
         color: BrandColors.grayLight,
         marginTop: 8,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
         borderRadius: 3,
     },
     legendText: {
-        fontSize: 12,
+        fontSize: 13,
         color: BrandColors.grayLight,
     },
 });

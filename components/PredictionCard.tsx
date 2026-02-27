@@ -302,11 +302,11 @@ const styles = StyleSheet.create({
     username: {
         color: '#fff',
         fontWeight: '600',
-        fontSize: 14,
+        fontSize: 13,
     },
     date: {
         color: '#64748b',
-        fontSize: 12,
+        fontSize: 13,
     },
     statusBadge: {
         backgroundColor: 'rgba(34, 197, 94, 0.15)',
@@ -319,12 +319,12 @@ const styles = StyleSheet.create({
     },
     statusText: {
         color: '#fff',
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: '600',
     },
     title: {
         color: '#fff',
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         marginBottom: 12,
         lineHeight: 28,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     },
     optionText: {
         color: '#e2e8f0',
-        fontSize: 15,
+        fontSize: 16,
         fontWeight: '500',
     },
     optionTextWinner: {
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     quickBetText: {
         color: '#94a3b8',
         fontWeight: '600',
-        fontSize: 14,
+        fontSize: 13,
     },
     quickBetTextActive: {
         color: '#a78bfa',
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     betButtonText: {
         color: '#fff',
         fontWeight: '700',
-        fontSize: 14,
+        fontSize: 13,
     },
     userBetInfo: {
         marginTop: 12,
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
     },
     resolveHintText: {
         color: '#fbbf24',
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '500',
     },
 });

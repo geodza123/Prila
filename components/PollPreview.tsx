@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   question: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     textAlign: 'left',
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   voteButtonText: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
     textAlign: 'center',
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     color: BrandColors.primary,
   },
   percentageText: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     marginLeft: 12,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     backgroundColor: BrandColors.primary,
   },
   resetHint: {
-    fontSize: 12,
+    fontSize: 13,
     color: 'rgba(255, 255, 255, 0.5)',
     textAlign: 'center',
     fontStyle: 'italic',
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
   },
   sliderMinMax: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.grayLight,
     minWidth: 30,
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sliderResultValueText: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
   },

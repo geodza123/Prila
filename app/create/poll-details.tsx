@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.primary,
   },
   answerTypeText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.gray,
   },
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.primary,
   },
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scaleLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.gray,
     marginBottom: 8,
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.white,
     lineHeight: 20,
   },
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.primary,
   },
   correctToggleText: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.white,
     fontWeight: '500',
   },

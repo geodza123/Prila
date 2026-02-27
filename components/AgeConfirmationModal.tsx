@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   description: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.grayLight,
     marginBottom: 24,
     textAlign: 'center',
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   checkboxLabel: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.white,
     flex: 1,
   },
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   legalText: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
     lineHeight: 18,

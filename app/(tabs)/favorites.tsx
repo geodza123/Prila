@@ -187,12 +187,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
   },
   countBadge: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.primary,
     backgroundColor: 'rgba(139, 92, 246, 0.2)',
@@ -217,14 +217,14 @@ const styles = StyleSheet.create({
   },
   errorText: {
     marginTop: 16,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
     textAlign: 'center',
   },
   errorSubtext: {
     marginTop: 8,
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
   },
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   emptyDescription: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.gray,
     textAlign: 'center',
     lineHeight: 22,

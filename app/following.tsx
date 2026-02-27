@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     headerTitle: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '600',
         color: BrandColors.white,
     },
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     countText: {
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '600',
         color: BrandColors.white,
     },
@@ -229,14 +229,14 @@ const styles = StyleSheet.create({
     },
     errorText: {
         marginTop: 16,
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '600',
         color: BrandColors.white,
         textAlign: 'center',
     },
     errorSubtext: {
         marginTop: 8,
-        fontSize: 14,
+        fontSize: 13,
         color: BrandColors.gray,
         textAlign: 'center',
     },
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     },
     emptyDescription: {
         marginTop: 12,
-        fontSize: 15,
+        fontSize: 16,
         color: BrandColors.gray,
         textAlign: 'center',
         lineHeight: 22,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     avatarText: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: BrandColors.white,
     },

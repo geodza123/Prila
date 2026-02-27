@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     color: BrandColors.white,
   },
   creatorName: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.grayLight,
   },
   followButtonText: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
   },

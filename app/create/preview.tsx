@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   previewInfoText: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.white,
     fontWeight: '600',
   },

@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   tabLabel: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.textMuted,
   },

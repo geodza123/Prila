@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
   },
@@ -439,14 +439,14 @@ const styles = StyleSheet.create({
   },
   errorText: {
     marginTop: 16,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
     textAlign: 'center',
   },
   errorSubtext: {
     marginTop: 8,
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
   },
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   officialText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     color: BrandColors.primary,
   },
@@ -500,13 +500,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   categoryText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
     textTransform: 'capitalize',
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     lineHeight: 32,
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
     color: BrandColors.white,
   },
   creatorName: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
   },
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   statText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.grayLight,
   },
   optionsContainer: {
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   xpHintText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.primary,
     fontWeight: '500',
   },

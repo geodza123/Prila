@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     marginBottom: 12,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   rewardText: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.primary,
   },

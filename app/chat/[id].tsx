@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
         color: BrandColors.white,
     },
     typingText: {
-        fontSize: 12,
+        fontSize: 13,
         color: BrandColors.primary,
         marginTop: 1,
     },
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
         borderBottomLeftRadius: 4,
     },
     messageText: {
-        fontSize: 15,
+        fontSize: 16,
         color: BrandColors.white,
         lineHeight: 20,
     },
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
         marginTop: 2,
     },
     messageTime: {
-        fontSize: 11,
+        fontSize: 13,
         color: 'rgba(255, 255, 255, 0.5)',
     },
     messageTimeOwn: {
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingTop: 10,
         paddingBottom: 10,
-        fontSize: 15,
+        fontSize: 16,
         color: BrandColors.white,
         maxHeight: 100,
         marginRight: 8,

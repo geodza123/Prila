@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
-    closeTxt: { color: '#fff', fontSize: 20, fontWeight: '600' },
+    closeTxt: { color: '#fff', fontSize: 22, fontWeight: '600' },
     image: { width: '90%', height: '80%' },
 });
 

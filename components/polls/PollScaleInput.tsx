@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
   },
   sliderMinMax: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.grayLight,
     minWidth: 30,
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   scaleButtonText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: BrandColors.white,
   },

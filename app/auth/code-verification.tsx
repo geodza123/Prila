@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     marginBottom: 48,
   },
   title: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: 'bold',
     color: BrandColors.white,
     marginBottom: 12,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1A1A1A',
     borderRadius: 12,
     padding: 20,
-    fontSize: 32,
+    fontSize: 22,
     color: BrandColors.white,
     borderWidth: 1,
     borderColor: '#333',
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     color: BrandColors.primary,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '500',
   },
 })

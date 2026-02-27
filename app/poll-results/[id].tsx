@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
   },
   question: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     lineHeight: 32,
@@ -251,11 +251,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statLabel: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.gray,
   },
   statValue: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
   },
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     color: BrandColors.primary,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     marginBottom: 16,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   optionName: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
     flex: 1,

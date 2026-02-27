@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.gray,
     textTransform: 'uppercase',
@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
     height: 8,
   },
   versionText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
     marginTop: 16,
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   saveButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
   },
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalDescription: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.gray,
     textAlign: 'center',
     lineHeight: 22,
@@ -654,7 +654,7 @@ const styles = StyleSheet.create({
     color: BrandColors.white,
   },
   fieldLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '500',
     color: BrandColors.gray,
     marginBottom: 8,
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
     backgroundColor: BrandColors.primary,
   },
   genderOptionText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
     fontWeight: '500',
   },
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   dateButtonText: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.white,
   },
   datePickerContainer: {
@@ -741,7 +741,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.dark,
   },
   changeAvatarText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.primary,
     fontWeight: '500',
   },

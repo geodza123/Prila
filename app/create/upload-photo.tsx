@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     marginTop: 24,
@@ -629,7 +629,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.white,
   },
   cancelButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.white,
     fontWeight: '600',
   },
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.primary,
   },
   replaceButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
   },
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.error,
     lineHeight: 20,
   },
@@ -723,7 +723,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   retryButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
   },

@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   categoryName: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: BrandColors.white,
     textShadowColor: 'rgba(0, 0, 0, 0.8)',

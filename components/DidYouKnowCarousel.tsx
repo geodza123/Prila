@@ -209,10 +209,10 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     sectionIcon: {
-        fontSize: 20,
+        fontSize: 22,
     },
     sectionTitle: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '800',
         color: '#fff',
     },
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
         borderRadius: 10,
     },
     badgeText: {
-        fontSize: 12,
+        fontSize: 13,
         color: '#aaa',
         fontWeight: '600',
     },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
         backgroundColor: BrandColors.surfaceHover,
     },
     factTitle: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '800',
         color: '#fff',
         lineHeight: 24,

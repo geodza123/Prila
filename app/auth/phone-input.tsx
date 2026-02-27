@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     marginBottom: 48,
   },
   title: {
-    fontSize: 36,
+    fontSize: 22,
     fontWeight: 'bold',
     color: BrandColors.primary,
     marginBottom: 8,
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.white,
     marginBottom: 8,
     fontWeight: '500',
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1A1A1A',
     borderRadius: 12,
     padding: 16,
-    fontSize: 18,
+    fontSize: 16,
     color: BrandColors.white,
     borderWidth: 1,
     borderColor: '#333',
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   hint: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
   },

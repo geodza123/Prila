@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   optionText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
     flex: 1,
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     backgroundColor: BrandColors.success,
   },
   voteCountText: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.grayLight,
   },
   winnerBadge: {
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   winnerBadgeText: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '700',
     color: BrandColors.primary,
   },
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   yourVoteLabel: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.grayLight,
     marginBottom: 4,
   },
@@ -261,11 +261,11 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   yourVotePercent: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.grayLight,
   },
   totalVotesSummary: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.grayLight,
     textAlign: 'center',
     marginTop: 12,

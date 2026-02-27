@@ -133,10 +133,10 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     headerIcon: {
-        fontSize: 24,
+        fontSize: 22,
     },
     headerTitle: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '700',
         color: '#fff',
     },
@@ -175,13 +175,13 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     emptyTitle: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: '#fff',
         marginBottom: 8,
     },
     emptyText: {
-        fontSize: 15,
+        fontSize: 16,
         color: '#888',
         marginBottom: 24,
     },

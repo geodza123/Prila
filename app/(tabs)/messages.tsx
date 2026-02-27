@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
         borderBottomColor: 'rgba(255, 255, 255, 0.1)',
     },
     headerTitle: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: '700',
         color: BrandColors.white,
         textAlign: 'center',
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
         marginRight: 8,
     },
     time: {
-        fontSize: 12,
+        fontSize: 13,
         color: BrandColors.gray,
     },
     conversationFooter: {
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     lastMessage: {
-        fontSize: 14,
+        fontSize: 13,
         color: BrandColors.gray,
         flex: 1,
         marginRight: 8,
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 6,
     },
     badgeText: {
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: '700',
         color: BrandColors.white,
     },
@@ -267,13 +267,13 @@ const styles = StyleSheet.create({
         paddingHorizontal: 40,
     },
     emptyTitle: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '600',
         color: BrandColors.white,
         marginTop: 16,
     },
     emptySubtitle: {
-        fontSize: 14,
+        fontSize: 13,
         color: BrandColors.gray,
         textAlign: 'center',
         marginTop: 8,

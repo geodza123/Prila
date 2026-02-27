@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     },
     headerTitle: {
         color: '#fff',
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: '700',
     },
     scrollView: {
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     },
     costText: {
         color: '#fbbf24',
-        fontSize: 14,
+        fontSize: 13,
         flex: 1,
     },
     costAmount: {
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     },
     costBalance: {
         color: '#94a3b8',
-        fontSize: 12,
+        fontSize: 13,
     },
     section: {
         marginBottom: 24,
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     },
     charCount: {
         color: '#555',
-        fontSize: 12,
+        fontSize: 13,
         textAlign: 'right',
         marginTop: 4,
     },
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     optionBadgeText: {
         color: '#a78bfa',
         fontWeight: '700',
-        fontSize: 14,
+        fontSize: 13,
     },
     optionInput: {
         flex: 1,
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         padding: 14,
         color: '#fff',
-        fontSize: 15,
+        fontSize: 16,
         borderWidth: 1,
         borderColor: 'rgba(255,255,255,0.1)',
     },
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     },
     addOptionText: {
         color: BrandColors.primary,
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: '500',
     },
     deadlineRow: {
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
     },
     deadlineBtnText: {
         color: '#94a3b8',
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: '600',
     },
     deadlineBtnTextActive: {

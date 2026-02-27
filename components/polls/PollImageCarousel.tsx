@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
     },
     labelText: {
-        fontSize: 15,
+        fontSize: 16,
         fontWeight: '600',
         color: BrandColors.white,
     },

@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   menuItemText: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '500',
     color: BrandColors.white,
   },

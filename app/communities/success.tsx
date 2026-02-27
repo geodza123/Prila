@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
         marginBottom: 28,
     },
     title: {
-        fontSize: 28,
+        fontSize: 22,
         fontWeight: '800',
         color: '#fff',
         textAlign: 'center',
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     score: {
-        fontSize: 15,
+        fontSize: 16,
         color: '#888',
         textAlign: 'center',
     },
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     },
     primaryBtnText: {
         color: '#fff',
-        fontSize: 17,
+        fontSize: 16,
         fontWeight: '700',
     },
     secondaryBtn: {
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     },
     secondaryBtnText: {
         color: '#aaa',
-        fontSize: 17,
+        fontSize: 16,
         fontWeight: '600',
     },
 })

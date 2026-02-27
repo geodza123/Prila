@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '600',
     color: BrandColors.white,
     textAlign: 'center',
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   legalText: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
     lineHeight: 18,

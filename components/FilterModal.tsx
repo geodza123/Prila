@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
   },
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.primary,
   },
   optionText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.gray,
   },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.primary,
   },
   categoryText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.gray,
   },

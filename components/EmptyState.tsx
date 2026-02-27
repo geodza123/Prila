@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   description: {
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.gray,
     textAlign: 'center',
     lineHeight: 22,

@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
   },
@@ -234,14 +234,14 @@ const styles = StyleSheet.create({
   },
   errorText: {
     marginTop: 16,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
     textAlign: 'center',
   },
   errorSubtext: {
     marginTop: 8,
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
   },
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 59, 48, 0.2)',
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
   },

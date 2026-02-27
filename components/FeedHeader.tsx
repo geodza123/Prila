@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   tabText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.textSecondary,
   },

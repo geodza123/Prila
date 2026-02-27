@@ -177,12 +177,12 @@ const styles = StyleSheet.create({
         color: '#fff',
     },
     headerSub: {
-        fontSize: 12,
+        fontSize: 13,
         color: '#888',
         marginTop: 2,
     },
     headerCounter: {
-        fontSize: 14,
+        fontSize: 13,
         color: '#888',
         fontWeight: '600',
     },
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
         paddingTop: 40,
     },
     question: {
-        fontSize: 24,
+        fontSize: 22,
         fontWeight: '700',
         color: '#fff',
         marginBottom: 32,
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     },
     nextBtnText: {
         color: '#fff',
-        fontSize: 17,
+        fontSize: 16,
         fontWeight: '700',
     },
     errorText: {

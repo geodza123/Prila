@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
         fontWeight: '500',
     },
     emptySubtext: {
-        fontSize: 14,
+        fontSize: 13,
         color: 'rgba(255, 255, 255, 0.3)',
     },
     commentItem: {
@@ -268,16 +268,16 @@ const styles = StyleSheet.create({
         marginBottom: 2,
     },
     username: {
-        fontSize: 14,
+        fontSize: 13,
         fontWeight: '600',
         color: BrandColors.white,
     },
     time: {
-        fontSize: 12,
+        fontSize: 13,
         color: 'rgba(255, 255, 255, 0.4)',
     },
     commentText: {
-        fontSize: 14,
+        fontSize: 13,
         color: 'rgba(255, 255, 255, 0.85)',
         lineHeight: 20,
     },
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
         borderRadius: 20,
         paddingHorizontal: 16,
         paddingVertical: 10,
-        fontSize: 15,
+        fontSize: 16,
         color: BrandColors.white,
         maxHeight: 100,
     },

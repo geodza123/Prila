@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     marginTop: 16,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
     textAlign: 'center',
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
   },
@@ -415,12 +415,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   levelText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: BrandColors.primary,
   },
   displayName: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     marginBottom: 8,
@@ -450,13 +450,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statValue: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     marginBottom: 4,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.gray,
   },
   statDivider: {
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   messageButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
   },
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     borderBottomColor: BrandColors.primary,
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.gray,
   },
@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   categoryText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.primary,
     textTransform: 'capitalize',
@@ -605,12 +605,12 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     color: BrandColors.grayLight,
     marginLeft: 12,
   },
   infoValue: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     color: BrandColors.white,
   },

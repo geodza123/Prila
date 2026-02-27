@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     borderBottomColor: BrandColors.surfaceBorder,
   },
   headerTitle: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: '800',
     color: BrandColors.white,
     letterSpacing: -0.5,
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     color: BrandColors.white,
   },
   username: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: BrandColors.white,
     marginBottom: 4,
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
   },
   xpText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
   },
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   followCount: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '800',
     color: BrandColors.white,
     marginBottom: 4,
@@ -421,14 +421,14 @@ const styles = StyleSheet.create({
     borderColor: BrandColors.surfaceBorder,
   },
   statValue: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '800',
     color: BrandColors.white,
     marginBottom: 4,
     letterSpacing: -0.5,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 13,
     color: BrandColors.gray,
     textAlign: 'center',
   },

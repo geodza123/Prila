@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     marginBottom: 48,
   },
   title: {
-    fontSize: 36,
+    fontSize: 22,
     fontWeight: 'bold',
     color: BrandColors.primary,
     marginBottom: 8,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.white,
     marginBottom: 8,
     fontWeight: '500',
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: '#FF4444',
-    fontSize: 12,
+    fontSize: 13,
     marginBottom: 16,
   },
   button: {
@@ -238,12 +238,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   footerText: {
-    fontSize: 14,
+    fontSize: 13,
     color: BrandColors.gray,
   },
   linkText: {
     color: BrandColors.primary,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '500',
   },
 })

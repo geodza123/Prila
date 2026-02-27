@@ -598,7 +598,7 @@ const styles = StyleSheet.create({
   },
   tapHintText: {
     color: 'rgba(255,255,255,0.9)',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     marginTop: 8,
     textAlign: 'center',
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   officialText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     color: BrandColors.primary,
   },
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   categoryText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.white,
     textTransform: 'capitalize',
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: BrandColors.white,
     lineHeight: 32,
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   timerText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.grayLight,
     fontVariant: ['tabular-nums'],
@@ -737,12 +737,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(239, 68, 68, 0.85)',
   },
   quizFeedbackText: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: BrandColors.white,
   },
   quizFeedbackXp: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: 'rgba(255, 255, 255, 0.9)',
   },
@@ -765,12 +765,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   explanationTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: '#FFD700',
   },
   explanationText: {
-    fontSize: 14,
+    fontSize: 13,
     color: 'rgba(255, 255, 255, 0.85)',
     lineHeight: 20,
   },

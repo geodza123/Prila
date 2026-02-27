@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     backgroundColor: BrandColors.primary,
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: BrandColors.gray,
   },
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   position: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: BrandColors.white,
   },
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   emptyText: {
-    fontSize: 18,
+    fontSize: 16,
     color: BrandColors.gray,
   },
   username: {
