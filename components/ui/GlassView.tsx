@@ -1,4 +1,4 @@
-import { BrandColors } from '@/constants/theme';
+import { BrandColors, SharedStyles } from '@/constants/theme';
 import { BlurView } from 'expo-blur';
 import React from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
@@ -41,10 +41,11 @@ const styles = StyleSheet.create({
         borderWidth: 1,
     },
     defaultBorder: {
-        borderColor: BrandColors.surfaceBorder,
+        ...SharedStyles.neonBorder,
     },
     glowBorder: {
-        borderColor: BrandColors.glow,
+        ...SharedStyles.neonBorderStrong,
+        ...SharedStyles.neonGlow,
     },
     androidFallback: {
         backgroundColor: 'rgba(12, 12, 30, 0.85)',

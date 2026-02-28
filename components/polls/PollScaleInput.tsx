@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { BrandColors } from '@/constants/theme';
+import { BrandColors, SharedStyles } from '@/constants/theme';
 import { PollOption } from '@/lib/apiTypes';
 
 interface PollScaleInputProps {
@@ -125,6 +125,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     borderRadius: 12,
     marginTop: 20,
+    ...SharedStyles.neonGlowStrong,
   },
   voteSubmitButtonPressed: {
     backgroundColor: BrandColors.primaryDark,
@@ -153,8 +154,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 12,
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    ...SharedStyles.neonBorder,
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -151,13 +151,6 @@ export default function MyPollsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Мои опросы</Text>
-        <TouchableOpacity
-          style={styles.createButton}
-          onPress={handleCreatePress}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="add" size={24} color={BrandColors.white} />
-        </TouchableOpacity>
       </View>
 
       {/* Content */}
@@ -175,6 +168,7 @@ export default function MyPollsScreen() {
           )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          ListFooterComponent={<View style={{ height: 120 }} />}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -218,7 +212,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listContent: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     gap: 12,
   },
   centerContainer: {

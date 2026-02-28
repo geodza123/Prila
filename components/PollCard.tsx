@@ -1,4 +1,4 @@
-import { BrandColors } from '@/constants/theme';
+import { BrandColors, SharedStyles } from '@/constants/theme';
 import { useChangeVote } from '@/hooks/usePolls';
 import { api } from '@/lib/api';
 import { Poll } from '@/lib/apiTypes';
@@ -564,26 +564,17 @@ export default function PollCard({
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 12,
-    marginBottom: 8,
     backgroundColor: BrandColors.darkElevated,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: BrandColors.surfaceBorder,
-    shadowColor: BrandColors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 6,
+    borderRadius: 16,
+    overflow: 'hidden',
+    ...SharedStyles.neonBorder,
+    ...SharedStyles.neonGlow,
   },
   cardImage: {
     width: '100%',
     aspectRatio: 4 / 3,
   },
-  cardImageInner: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-  },
+  cardImageInner: {},
   imageOverlay: {
     flex: 1,
     justifyContent: 'flex-start',

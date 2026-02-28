@@ -275,7 +275,8 @@ export default function FeedScreen() {
             renderItem={renderPredictionItem}
             keyExtractor={(item: Prediction) => item.id}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingTop: 100, paddingBottom: 120 }}
+            contentContainerStyle={{ paddingTop: 100, paddingHorizontal: 16, gap: 16 }}
+            ListFooterComponent={<View style={{ height: 120 }} />}
             refreshControl={
               <RefreshControl
                 refreshing={isPredictionsRefetching}
@@ -346,7 +347,8 @@ export default function FeedScreen() {
         maxToRenderPerBatch={3}
         windowSize={5}
         initialNumToRender={3}
-        contentContainerStyle={{ paddingTop: 100, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingTop: 100, paddingHorizontal: 16, gap: 16 }}
+        ListFooterComponent={<View style={{ height: 120 }} />}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}

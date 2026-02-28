@@ -48,12 +48,14 @@ export default function PollCreatorRow({
         onPress={onCreatorPress}
         activeOpacity={0.7}
       >
-        <View style={styles.creatorAvatar}>
-          {creator.avatar ? (
-            <Image source={{ uri: creator.avatar }} style={styles.avatarImage} />
-          ) : (
-            <Text style={styles.avatarText}>{getInitial()}</Text>
-          )}
+        <View style={styles.creatorAvatarRing}>
+          <View style={styles.creatorAvatar}>
+            {creator.avatar ? (
+              <Image source={{ uri: creator.avatar }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>{getInitial()}</Text>
+            )}
+          </View>
         </View>
         <Text style={styles.creatorName} numberOfLines={1} ellipsizeMode="tail">
           {getDisplayName()}
@@ -112,10 +114,24 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0, // Allow text to shrink
   },
+  creatorAvatarRing: {
+    padding: 3,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: 'rgba(128, 90, 213, 0.4)',
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 10,
+    elevation: 6,
+    backgroundColor: 'rgba(128, 90, 213, 0.1)',
+  },
   creatorAvatar: {
     width: 36,
     height: 36,
     borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: BrandColors.primaryLight,
     backgroundColor: BrandColors.primary,
     justifyContent: 'center',
     alignItems: 'center',

@@ -97,18 +97,20 @@ export default function ProfileScreen() {
       >
         {/* User Info */}
         <View style={styles.userInfoContainer}>
-          {user?.avatar ? (
-            <Image
-              source={{ uri: user.avatar }}
-              style={styles.avatar}
-            />
-          ) : (
-            <View style={styles.avatarPlaceholder}>
-              <Text style={styles.avatarPlaceholderText}>
-                {user?.hideEmail ? 'А' : (user?.username || 'А')[0].toUpperCase()}
-              </Text>
-            </View>
-          )}
+          <View style={styles.avatarRing}>
+            {user?.avatar ? (
+              <Image
+                source={{ uri: user.avatar }}
+                style={styles.avatar}
+              />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Text style={styles.avatarPlaceholderText}>
+                  {user?.hideEmail ? 'А' : (user?.username || 'А')[0].toUpperCase()}
+                </Text>
+              </View>
+            )}
+          </View>
           <Text style={styles.username}>
             {user?.hideEmail ? 'Аноним' : (user?.username || 'Аноним')}
           </Text>
@@ -251,6 +253,9 @@ export default function ProfileScreen() {
             </View>
           </TouchableOpacity>
         </GlassView>
+
+        {/* Spacer for Bottom Tab Bar */}
+        <View style={{ height: 120 }} />
       </ScrollView>
     </SafeAreaView >
   );
@@ -277,33 +282,43 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 20,
-    paddingBottom: 100, // Add padding to prevent content from being hidden behind tab bar
+    paddingHorizontal: 20,
+    paddingTop: 20,
   },
   userInfoContainer: {
     alignItems: 'center',
     marginBottom: 24,
   },
+  avatarRing: {
+    padding: 6,
+    borderRadius: 62,
+    borderWidth: 2,
+    borderColor: 'rgba(128, 90, 213, 0.4)',
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 24,
+    elevation: 12,
+    marginBottom: 16,
+    backgroundColor: 'rgba(128, 90, 213, 0.1)',
+  },
   avatar: {
     width: 100,
     height: 100,
     borderRadius: 50,
-    marginBottom: 16,
-    backgroundColor: BrandColors.surfaceHover,
+    borderWidth: 2,
+    borderColor: BrandColors.primaryLight,
+    backgroundColor: BrandColors.primary,
   },
   avatarPlaceholder: {
     width: 100,
     height: 100,
     borderRadius: 50,
-    marginBottom: 16,
+    borderWidth: 2,
+    borderColor: BrandColors.primaryLight,
     backgroundColor: BrandColors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: BrandColors.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 8,
   },
   avatarPlaceholderText: {
     fontSize: 40,

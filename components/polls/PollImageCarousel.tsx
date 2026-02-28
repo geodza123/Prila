@@ -12,8 +12,8 @@ import {
     ViewToken
 } from 'react-native';
 
-const CARD_HORIZONTAL_MARGIN = 0;
-const CARD_WIDTH = Dimensions.get('window').width;
+const CARD_HORIZONTAL_MARGIN = 32;
+const CARD_WIDTH = Dimensions.get('window').width - CARD_HORIZONTAL_MARGIN;
 
 interface PollImageCarouselProps {
     options: PollOption[];
@@ -68,7 +68,10 @@ export default function PollImageCarousel({ options, onImageTap }: PollImageCaro
                 renderItem={renderItem}
                 keyExtractor={(item) => item.id}
                 horizontal
-                pagingEnabled
+                pagingEnabled={false}
+                snapToInterval={CARD_WIDTH}
+                snapToAlignment="center"
+                decelerationRate="fast"
                 showsHorizontalScrollIndicator={false}
                 onViewableItemsChanged={onViewableItemsChanged}
                 viewabilityConfig={viewabilityConfig}

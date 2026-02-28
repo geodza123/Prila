@@ -87,3 +87,29 @@ export const Fonts = Platform.select({
     mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   },
 });
+
+// Reusable premium styles
+export const SharedStyles = {
+  neonGlow: {
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  neonGlowStrong: {
+    shadowColor: BrandColors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.7,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  neonBorder: {
+    borderWidth: 1,
+    borderColor: 'rgba(139, 92, 246, 0.25)',
+  },
+  neonBorderStrong: {
+    borderWidth: 1.5,
+    borderColor: 'rgba(139, 92, 246, 0.5)',
+  },
+};

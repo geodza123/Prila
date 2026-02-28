@@ -157,6 +157,7 @@ export default function FavoritesScreen() {
           )}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          ListFooterComponent={<View style={{ height: 120 }} />}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -201,7 +202,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   listContent: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     gap: 12,
   },
   centerContainer: {

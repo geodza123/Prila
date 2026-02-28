@@ -1,5 +1,5 @@
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { BrandColors } from '@/constants/theme';
+import { BrandColors, SharedStyles } from '@/constants/theme';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import React from 'react';
@@ -41,59 +41,67 @@ export default function BottomTabBar({ state, descriptors, navigation }: BottomT
   };
 
   return (
-    <BlurView intensity={80} tint="dark" style={styles.container}>
-      <View style={[styles.content, { paddingBottom: insets.bottom || 8 }]}>
-        {state.routes.map((route) => {
-          // Закладки скрыты из таб-бара (перенесены в Профиль)
-          if (route.name === 'favorites') return null;
-          const { options } = descriptors[route.key];
-          const routeIndex = state.routes.findIndex(r => r.key === route.key);
-          const label = options.tabBarLabel ?? options.title ?? route.name;
-          const isFocused = state.index === routeIndex;
+    <View style={[styles.wrapper, { paddingBottom: insets.bottom || 16 }]}>
+      <BlurView intensity={80} tint="dark" style={styles.container}>
+        <View style={styles.content}>
+          {state.routes.map((route) => {
+            // Закладки скрыты из таб-бара (перенесены в Профиль)
+            if (route.name === 'favorites') return null;
+            const { options } = descriptors[route.key];
+            const routeIndex = state.routes.findIndex(r => r.key === route.key);
+            const label = options.tabBarLabel ?? options.title ?? route.name;
+            const isFocused = state.index === routeIndex;
 
-          return (
-            <TouchableOpacity
-              key={route.key}
-              accessibilityRole="button"
-              accessibilityState={isFocused ? { selected: true } : {}}
-              onPress={() => handlePress(route)}
-              style={styles.tabButton}
-              activeOpacity={0.7}
-            >
-              <View style={isFocused ? styles.iconGlow : undefined}>
-                <IconSymbol
-                  size={22}
-                  name={getIconName(route.name, isFocused)}
-                  color={isFocused ? BrandColors.primaryLight : BrandColors.textMuted}
-                />
-              </View>
-              <Text
-                style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
-                numberOfLines={1}
+            return (
+              <TouchableOpacity
+                key={route.key}
+                accessibilityRole="button"
+                accessibilityState={isFocused ? { selected: true } : {}}
+                onPress={() => handlePress(route)}
+                style={styles.tabButton}
+                activeOpacity={0.7}
               >
-                {label as string}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </BlurView>
+                <View style={isFocused ? styles.iconGlow : undefined}>
+                  <IconSymbol
+                    size={22}
+                    name={getIconName(route.name, isFocused)}
+                    color={isFocused ? BrandColors.primaryLight : BrandColors.textMuted}
+                  />
+                </View>
+                <Text
+                  style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
+                  numberOfLines={1}
+                >
+                  {label as string}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </BlurView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  wrapper: {
     position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopWidth: 1,
-    borderTopColor: BrandColors.surfaceBorder,
+    left: 16,
+    right: 16,
+    ...SharedStyles.neonGlow,
+  },
+  container: {
+    borderRadius: 24,
+    overflow: 'hidden',
+    ...SharedStyles.neonBorder,
+    backgroundColor: 'rgba(12, 12, 30, 0.4)', // Slightly more opaque base
   },
   content: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     paddingTop: 8,
+    paddingBottom: 8,
   },
   tabButton: {
     flex: 1,
@@ -109,6 +117,9 @@ const styles = StyleSheet.create({
   },
   tabLabelActive: {
     color: BrandColors.primaryLight,
+    textShadowColor: BrandColors.primary,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 8,
   },
   iconGlow: {
     shadowColor: BrandColors.primary,

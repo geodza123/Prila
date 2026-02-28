@@ -1,4 +1,4 @@
-import { BrandColors } from '@/constants/theme';
+import { BrandColors, SharedStyles } from '@/constants/theme';
 import { Prediction } from '@/hooks/usePredictions';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -263,17 +263,15 @@ function formatDate(dateStr: string): string {
 
 const styles = StyleSheet.create({
     container: {
-        width: SCREEN_WIDTH,
-        height: SCREEN_HEIGHT,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 16,
+        width: '100%',
+        ...SharedStyles.neonGlow,
     },
     card: {
         width: '100%',
         borderRadius: 24,
         padding: 20,
         maxHeight: SCREEN_HEIGHT * 0.75,
+        ...SharedStyles.neonBorder,
     },
     header: {
         flexDirection: 'row',
@@ -290,9 +288,10 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 18,
-        backgroundColor: 'rgba(139, 92, 246, 0.3)',
+        backgroundColor: BrandColors.primaryDark,
         justifyContent: 'center',
         alignItems: 'center',
+        ...SharedStyles.neonBorder,
     },
     avatarText: {
         color: '#a78bfa',

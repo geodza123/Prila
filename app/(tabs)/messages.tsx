@@ -155,7 +155,8 @@ export default function MessagesScreen() {
                 data={conversations}
                 keyExtractor={(item) => item.id}
                 renderItem={renderItem}
-                contentContainerStyle={conversations.length === 0 ? styles.emptyContainer : undefined}
+                contentContainerStyle={conversations.length === 0 ? styles.emptyContainer : styles.listContent}
+                ListFooterComponent={conversations.length > 0 ? <View style={{ height: 120 }} /> : null}
                 ListEmptyComponent={!loading ? EmptyState : null}
                 refreshControl={
                     <RefreshControl
@@ -259,6 +260,8 @@ const styles = StyleSheet.create({
     },
     emptyContainer: {
         flex: 1,
+    },
+    listContent: {
     },
     emptyState: {
         flex: 1,
