@@ -28,7 +28,8 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.kertpolir.photowite"
+      "package": "com.kertpolir.photowite",
+      "usesCleartextTraffic": true
     },
     "web": {
       "output": "static",
