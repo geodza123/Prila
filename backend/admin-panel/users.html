@@ -117,7 +117,6 @@
                             ? `<button class="btn btn-sm btn-success" onclick="unbanUser('${user.id}')">Разбанить</button>`
                             : `<button class="btn btn-sm btn-danger" onclick="banUser('${user.id}')">Забанить</button>`
                         }
-                <button class="btn btn-sm btn-warning" onclick="genPassword('${user.id}', '${user.email.replace(/'/g, "\\'")}')">🔑</button>
               </div>
             </td>
           `;
@@ -162,33 +161,6 @@
             } catch { showToast('Ошибка', 'error'); }
         }
 
-        async function genPassword(userId, email) {
-            showModal(
-                'Сгенерировать пароль?',
-                `<p>Будет создан новый пароль для <strong>${email}</strong>.</p>`,
-                [
-                    { text: 'Отмена', className: 'btn-outline', onClick: () => { } },
-                    {
-                        text: 'Сгенерировать',
-                        className: 'btn-primary',
-                        onClick: async () => {
-                            try {
-                                const data = await API.generatePassword(userId);
-                                showModal(
-                                    'Новый пароль',
-                                    `<p>Новый пароль для <strong>${email}</strong>:</p>
-                   <div style="background:var(--bg-input); padding:12px 16px; border-radius:8px; margin-top:12px; font-family:monospace; font-size:18px; letter-spacing:2px; text-align:center; user-select:all;">
-                     ${data.password}
-                   </div>
-                   <p style="color:var(--text-muted); margin-top:8px; font-size:12px;">Скопируйте и передайте пользователю</p>`,
-                                    [{ text: 'Закрыть', className: 'btn-outline', onClick: () => { } }]
-                                );
-                            } catch { showToast('Ошибка генерации', 'error'); }
-                        }
-                    }
-                ]
-            );
-        }
 
         loadUsers();
     </script>

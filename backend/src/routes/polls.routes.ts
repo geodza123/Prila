@@ -29,8 +29,10 @@ export default async function pollsRoutes(app: FastifyInstance) {
     preHandler: authMiddleware
   }, (request, reply) => pollsController.getMyPolls(request, reply))
 
-  // GET /polls/:id - Get single poll
-  app.get<{ Params: PollParams }>('/:id', (request, reply) => pollsController.getPoll(request, reply))
+  // GET /polls/:id - Get single poll (optional auth to show user's vote/favorite status)
+  app.get<{ Params: PollParams }>('/:id', {
+    preHandler: optionalAuthMiddleware
+  }, (request, reply) => pollsController.getPoll(request, reply))
 
   // POST /polls - Create new poll (requires auth)
   app.post<{ Body: CreatePollRequest }>('/', {

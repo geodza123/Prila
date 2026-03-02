@@ -428,6 +428,17 @@ export default function UploadPhotoScreen() {
                 </TouchableOpacity>
               </View>
             )}
+            {/* Кнопка «Далее» — видна когда фото уже выбрано (например, при возврате на этот экран) */}
+            {!pollData.isUploading && (
+              <TouchableOpacity
+                style={styles.continueButton}
+                onPress={() => router.push('/create/poll-details')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.continueButtonText}>Далее</Text>
+                <IconSymbol size={20} name="chevron.right" color={BrandColors.white} />
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           <TouchableOpacity
@@ -725,6 +736,21 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontSize: 13,
     fontWeight: '600',
+    color: BrandColors.white,
+  },
+  continueButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    marginTop: 16,
+    backgroundColor: BrandColors.primary,
+    borderRadius: 12,
+  },
+  continueButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
     color: BrandColors.white,
   },
 });

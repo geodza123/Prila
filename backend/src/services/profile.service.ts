@@ -45,6 +45,51 @@ export class ProfileService {
       }
     })
 
+    // Аналитика: распределение по категориям (для пирог-диаграммы)
+    const categoryBreakdown = await prisma.poll.groupBy({
+      by: ['category'],
+      where: { userId },
+      _count: true,
+    })
+
+    // Аналитика: активность за последние 7 дней (голоса отданные)
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    const recentVotes = await prisma.vote.findMany({
+      where: { userId, createdAt: { gte: sevenDaysAgo } },
+      select: { createdAt: true },
+    })
+
+    // Группируем голоса по дням
+    const weeklyActivity: Record<string, number> = {}
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(Date.now() - i * 24 * 60 * 60 * 1000)
+      const key = date.toISOString().split('T')[0]
+      weeklyActivity[key] = 0
+    }
+    for (const vote of recentVotes) {
+      const key = vote.createdAt.toISOString().split('T')[0]
+      if (weeklyActivity[key] !== undefined) {
+        weeklyActivity[key]++
+      }
+    }
+
+    // Лучший опрос (по количеству голосов)
+    const bestPoll = await prisma.poll.findFirst({
+      where: { userId },
+      orderBy: { options: { _count: 'desc' } },
+      select: {
+        id: true,
+        title: true,
+        _count: { select: { options: true } },
+      },
+    })
+
+    // Количество голосов у лучшего опроса
+    let bestPollVotes = 0
+    if (bestPoll) {
+      bestPollVotes = await prisma.vote.count({ where: { pollId: bestPoll.id } })
+    }
+
     return {
       ...user,
       levelName: getLevelName(user.level),
@@ -57,7 +102,22 @@ export class ProfileService {
         favorites: user._count.favorites,
         followers: user._count.followers,
         following: user._count.following
-      }
+      },
+      analytics: {
+        categoryBreakdown: categoryBreakdown.map(c => ({
+          category: c.category,
+          count: c._count,
+        })),
+        weeklyActivity: Object.entries(weeklyActivity).map(([date, count]) => ({
+          date,
+          count,
+        })),
+        bestPoll: bestPoll ? {
+          id: bestPoll.id,
+          title: bestPoll.title,
+          votes: bestPollVotes,
+        } : null,
+      },
     }
   }
 

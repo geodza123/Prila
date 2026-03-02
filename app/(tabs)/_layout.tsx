@@ -6,7 +6,7 @@ import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 export default function TabLayout() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isNewUser, clearNewUser } = useAuth();
 
   // Show loading while checking initial auth
   if (isLoading) {
@@ -20,6 +20,12 @@ export default function TabLayout() {
   // Redirect to welcome if not authenticated
   if (!isAuthenticated) {
     return <Redirect href="/welcome" />;
+  }
+
+  // Онбординг для новых пользователей (после регистрации)
+  if (isNewUser) {
+    clearNewUser();
+    return <Redirect href="/onboarding" />;
   }
 
   return (

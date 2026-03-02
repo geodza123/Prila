@@ -82,12 +82,7 @@
 
                     <div class="form-group">
                         <label for="correctIndex">Правильный ответ</label>
-                        <select id="correctIndex">
-                            <option value="0">Вариант 1</option>
-                            <option value="1">Вариант 2</option>
-                            <option value="2" class="extra-option" style="display:none">Вариант 3</option>
-                            <option value="3" class="extra-option" style="display:none">Вариант 4</option>
-                        </select>
+                        <select id="correctIndex"></select>
                     </div>
 
                     <div class="form-group">
@@ -129,18 +124,32 @@
         let currentType = 'fact'; // 'fact' | 'riddle'
         let currentFilter = 'all';
 
+        /**
+         * Перестроить select правильного ответа под текущий тип.
+         * Факт — 2 варианта (Правда / Миф), загадка — 4.
+         */
+        function updateCorrectSelect() {
+            const select = document.getElementById('correctIndex');
+            const inputs = document.querySelectorAll('.option-input');
+            const count = currentType === 'riddle' ? 4 : 2;
+            select.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = inputs[i]?.value?.trim() || `Вариант ${i + 1}`;
+                select.appendChild(opt);
+            }
+        }
+
         function switchType(type) {
             currentType = type;
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelector(`[data-type="${type}"]`).classList.add('active');
 
             const extraOpts = document.getElementById('extra-options');
-            const extraSelects = document.querySelectorAll('.extra-option');
 
             if (type === 'riddle') {
                 extraOpts.style.display = 'block';
-                extraSelects.forEach(o => o.style.display = 'block');
-                // Изменяем значения по умолчанию
                 const inputs = document.querySelectorAll('.option-input');
                 if (inputs[0]) inputs[0].value = '';
                 if (inputs[1]) inputs[1].value = '';
@@ -148,11 +157,12 @@
                 inputs[1].placeholder = 'Вариант B';
             } else {
                 extraOpts.style.display = 'none';
-                extraSelects.forEach(o => o.style.display = 'none');
                 const inputs = document.querySelectorAll('.option-input');
                 if (inputs[0]) inputs[0].value = 'Правда';
                 if (inputs[1]) inputs[1].value = 'Миф';
             }
+
+            updateCorrectSelect();
         }
 
         function filterList(filter) {
@@ -248,6 +258,8 @@
             document.getElementById('overlay').classList.toggle('open');
         }
 
+        // Инициализация select при загрузке страницы
+        updateCorrectSelect();
         loadFacts();
     </script>
 

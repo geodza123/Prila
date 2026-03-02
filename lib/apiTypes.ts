@@ -92,8 +92,15 @@ export interface ProfileStats {
   following: number
 }
 
+export interface ProfileAnalyticsData {
+  categoryBreakdown: { category: string; count: number }[]
+  weeklyActivity: { date: string; count: number }[]
+  bestPoll: { id: string; title: string; votes: number } | null
+}
+
 export interface Profile extends User {
   stats: ProfileStats
+  analytics?: ProfileAnalyticsData
 }
 
 export interface LeaderboardEntry {

@@ -90,9 +90,8 @@
               <div class="btn-group">
                 ${poll.isHidden
             ? `<button class="btn btn-sm btn-success" onclick="moderate('${poll.id}', 'approve')">✅ Одобрить</button>`
-            : `<button class="btn btn-sm btn-danger" onclick="moderate('${poll.id}', 'hide')">🚫 Скрыть</button>`
+            : `<button class="btn btn-sm btn-danger" onclick="moderate('${poll.id}', 'reject')">❌ Отклонить</button>`
           }
-                <button class="btn btn-sm btn-outline" onclick="moderate('${poll.id}', 'reject')">❌ Отклонить</button>
               </div>
             </div>
 

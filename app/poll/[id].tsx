@@ -58,11 +58,7 @@ export default function PollDetailScreen() {
           router.replace('/voting-history');
           break;
         case 'user-profile':
-          if (userId) {
-            router.replace(`/user/${userId}` as any);
-          } else {
-            router.back();
-          }
+          router.back();
           break;
         default:
           router.back();

@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma'
-import { addXp } from '../utils/xp'
+import { addXp, deductXp } from '../utils/xp'
 import { notificationsService } from './notifications.service'
 
 // Вехи для пуш-уведомлений (автору опроса)
@@ -39,7 +39,7 @@ export class VotesService {
     })
 
     if (existingVote) {
-      throw new Error('You have already voted on this poll')
+      throw new Error('Вы уже голосовали в этом опросе')
     }
 
     // Бонус XP за правильный ответ в викторине
@@ -63,8 +63,12 @@ export class VotesService {
       }),
     ])
 
-    // Начисляем XP с пересчётом уровня
-    await addXp(prisma, userId, voterXpReward)
+    // XP-логика: в сообществах тратим, вне — зарабатываем
+    if (poll.communityId) {
+      await deductXp(prisma, userId, voterXpReward)
+    } else {
+      await addXp(prisma, userId, voterXpReward)
+    }
     if (poll.userId !== userId) {
       await addXp(prisma, poll.userId, 5)
     }

@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 import { ConversationListItem, ConversationMessage } from '@/lib/apiTypes';
 import { socketClient } from '@/lib/socket';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
     FlatList,
@@ -34,6 +34,13 @@ export default function MessagesScreen() {
             setLoading(false);
         }
     }, []);
+
+    // При фокусе на экран — перезагружаем список (сбрасывает бейджи непрочитанных)
+    useFocusEffect(
+        useCallback(() => {
+            loadConversations();
+        }, [loadConversations])
+    );
 
     useEffect(() => {
         loadConversations();

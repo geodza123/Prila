@@ -152,7 +152,7 @@ export class AdminService {
     }
 
     /** Обработать жалобу */
-    async resolveReport(reportId: string, action: 'dismiss' | 'warn' | 'ban') {
+    async resolveReport(reportId: string, action: 'dismiss' | 'hide_post' | 'warn' | 'ban') {
         const report = await prisma.report.findUnique({
             where: { id: reportId },
             include: { poll: true },
@@ -166,20 +166,28 @@ export class AdminService {
             data: { status: action === 'dismiss' ? 'dismissed' : 'resolved' },
         })
 
-        // При бане — блокируем автора поста и скрываем пост
-        if (action === 'ban') {
-            await prisma.user.update({
-                where: { id: report.poll.userId },
-                data: { isBanned: true },
-            })
+        // Скрыть пост (без бана и предупреждения)
+        if (action === 'hide_post') {
             await prisma.poll.update({
                 where: { id: report.pollId },
                 data: { isHidden: true },
             })
         }
 
-        // При предупреждении — просто скрываем пост
+        // При предупреждении — скрываем пост
         if (action === 'warn') {
+            await prisma.poll.update({
+                where: { id: report.pollId },
+                data: { isHidden: true },
+            })
+        }
+
+        // При бане — блокируем автора поста и скрываем пост
+        if (action === 'ban') {
+            await prisma.user.update({
+                where: { id: report.poll.userId },
+                data: { isBanned: true },
+            })
             await prisma.poll.update({
                 where: { id: report.pollId },
                 data: { isHidden: true },

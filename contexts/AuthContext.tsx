@@ -7,10 +7,12 @@ interface AuthContextType {
   user: User | null
   isAuthenticated: boolean
   isLoading: boolean
+  isNewUser: boolean
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
+  clearNewUser: () => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -22,6 +24,7 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [isNewUser, setIsNewUser] = useState(false)
 
   // Check if user is already authenticated on mount
   useEffect(() => {
@@ -62,6 +65,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const response = await api.register({ email, password })
       await api.setToken(response.token)
       setUser(response.user)
+      setIsNewUser(true)
       mixpanel.identify(response.user.id)
       mixpanel.track('Sign Up', { method: 'email' })
     } catch (error) {
@@ -95,10 +99,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     user,
     isAuthenticated: !!user,
     isLoading,
+    isNewUser,
     login,
     register,
     logout,
     refreshUser,
+    clearNewUser: () => setIsNewUser(false),
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

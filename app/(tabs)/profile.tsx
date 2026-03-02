@@ -1,4 +1,5 @@
 import GlassView from '@/components/ui/GlassView';
+import ProfileAnalytics from '@/components/ProfileAnalytics';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
@@ -183,6 +184,18 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>Отдано голосов</Text>
           </GlassView>
         </View>
+
+        {/* Analytics */}
+        {profileData?.analytics && (
+          <ProfileAnalytics
+            categoryBreakdown={profileData.analytics.categoryBreakdown}
+            weeklyActivity={profileData.analytics.weeklyActivity}
+            bestPoll={profileData.analytics.bestPoll}
+            totalVotesGiven={stats.votesGiven}
+            totalVotesReceived={stats.votesReceived}
+            totalPolls={stats.pollsCreated}
+          />
+        )}
 
         {/* Navigation Menu */}
         <GlassView style={styles.menuContainer}>

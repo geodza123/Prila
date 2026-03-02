@@ -78,8 +78,11 @@
                     <button class="btn" style="margin-top:8px;" onclick="addQuestionField()">+ Добавить вопрос</button>
                 </div>
 
+                <div id="form-error" class="error-msg" style="display:none;margin-top:12px;"></div>
+                <div id="form-success" class="success-msg" style="display:none;margin-top:12px;"></div>
+
                 <div style="display:flex;gap:12px;margin-top:20px;">
-                    <button class="btn btn-primary" onclick="saveCommunity()">Сохранить</button>
+                    <button class="btn btn-primary" id="save-btn" onclick="saveCommunity()">Сохранить</button>
                     <button class="btn" onclick="hideForm()">Отмена</button>
                 </div>
             </div>
@@ -147,6 +150,8 @@
             document.getElementById('f-icon').value = '';
             document.getElementById('f-minCorrect').value = '2';
             document.getElementById('questions-list').innerHTML = '';
+            document.getElementById('form-error').style.display = 'none';
+            document.getElementById('form-success').style.display = 'none';
             questionCount = 0;
             addQuestionField();
             addQuestionField();
@@ -160,6 +165,13 @@
 
         async function saveCommunity() {
             const id = document.getElementById('edit-id').value;
+            const errorEl = document.getElementById('form-error');
+            const successEl = document.getElementById('form-success');
+            const btn = document.getElementById('save-btn');
+
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
             const data = {
                 name: document.getElementById('f-name').value.trim(),
                 slug: document.getElementById('f-slug').value.trim(),
@@ -169,28 +181,79 @@
                 questions: collectQuestions()
             };
 
-            if (!data.name || !data.slug) return alert('Заполните название и slug');
+            if (!data.name || !data.slug) {
+                errorEl.textContent = 'Заполните название и slug';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Сохранение...';
 
             try {
                 if (id) {
-                    await API.request(`/admin/communities/${id}`, 'PUT', data);
+                    await API.request(`/admin/communities/${id}`, {
+                        method: 'PUT',
+                        body: JSON.stringify(data)
+                    });
                 } else {
-                    await API.request('/admin/communities', 'POST', data);
+                    await API.request('/admin/communities', {
+                        method: 'POST',
+                        body: JSON.stringify(data)
+                    });
                 }
-                hideForm();
-                loadCommunities();
+                successEl.textContent = id ? '✅ Сообщество обновлено!' : '✅ Сообщество создано!';
+                successEl.style.display = 'block';
+                setTimeout(() => {
+                    hideForm();
+                    loadCommunities();
+                }, 1000);
             } catch (e) {
-                alert('Ошибка: ' + e.message);
+                errorEl.textContent = 'Ошибка: ' + e.message;
+                errorEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Сохранить';
             }
         }
 
         async function deleteCommunity(id, name) {
             if (!confirm(`Удалить сообщество "${name}"?`)) return;
             try {
-                await API.request(`/admin/communities/${id}`, 'DELETE');
+                await API.request(`/admin/communities/${id}`, { method: 'DELETE' });
                 loadCommunities();
             } catch (e) {
                 alert('Ошибка: ' + e.message);
+            }
+        }
+
+        async function editCommunity(id) {
+            try {
+                const communities = await API.request('/admin/communities');
+                const c = communities.find(item => item.id === id);
+                if (!c) return alert('Сообщество не найдено');
+
+                document.getElementById('form-title').textContent = 'Редактирование: ' + c.name;
+                document.getElementById('edit-id').value = c.id;
+                document.getElementById('f-name').value = c.name || '';
+                document.getElementById('f-slug').value = c.slug || '';
+                document.getElementById('f-description').value = c.description || '';
+                document.getElementById('f-icon').value = c.icon || '';
+                document.getElementById('f-minCorrect').value = c.minCorrectAnswers || 2;
+                document.getElementById('questions-list').innerHTML = '';
+                document.getElementById('form-error').style.display = 'none';
+                document.getElementById('form-success').style.display = 'none';
+                questionCount = 0;
+
+                if (c.questions && c.questions.length > 0) {
+                    c.questions.forEach(q => addQuestionField(q));
+                } else {
+                    addQuestionField();
+                }
+
+                document.getElementById('community-form').style.display = 'block';
+            } catch (e) {
+                alert('Ошибка загрузки: ' + e.message);
             }
         }
 
@@ -229,8 +292,9 @@
                     <td><code>${c.slug}</code></td>
                     <td>${c._count?.members || 0}</td>
                     <td>${c._count?.questions || 0}</td>
-                    <td>
-                      <button class="btn" style="padding:4px 10px;font-size:12px;color:#EF4444;" onclick="deleteCommunity('${c.id}', '${c.name}')">Удалить</button>
+                    <td style="white-space:nowrap;">
+                      <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="editCommunity('${c.id}')">✏️</button>
+                      <button class="btn" style="padding:4px 10px;font-size:12px;color:#EF4444;" onclick="deleteCommunity('${c.id}', '${c.name}')">🗑️</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -259,14 +323,36 @@
             background: var(--bg-secondary);
             border: 1px solid var(--border);
             border-radius: 8px;
-            color: var(--text-primary);
+            color: #fff;
             font-size: 14px;
             box-sizing: border-box;
+        }
+
+        .form-input::placeholder {
+            color: #666;
         }
 
         .form-input:focus {
             outline: none;
             border-color: var(--primary);
+        }
+
+        .success-msg {
+            padding: 12px 16px;
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            border-radius: 8px;
+            color: #4ade80;
+            font-size: 14px;
+        }
+
+        .error-msg {
+            padding: 12px 16px;
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            border-radius: 8px;
+            color: #f87171;
+            font-size: 14px;
         }
     </style>
 </body>

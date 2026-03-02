@@ -2,6 +2,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { api } from '@/lib/api'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
+import { useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 
@@ -17,19 +18,20 @@ Notifications.setNotificationHandler({
 })
 
 /**
- * Хук регистрации push-уведомлений.
+ * Хук регистрации push-уведомлений и deep-link навигации при нажатии на пуш.
  * Запрашивает разрешение, получает Expo Push Token и отправляет на бэкенд.
- * На симуляторе тихо пропускает (без ошибок).
+ * При нажатии на пуш — переходит к нужному экрану по data.type / data.conversationId / etc.
  */
 export function usePushNotifications() {
     const { isAuthenticated } = useAuth()
+    const router = useRouter()
     const tokenSent = useRef(false)
 
+    // Регистрация push-токена
     useEffect(() => {
         if (!isAuthenticated || tokenSent.current) return
 
         async function registerForPush() {
-            // Пуши работают только на реальных устройствах
             if (!Device.isDevice) return
 
             const { status: existingStatus } = await Notifications.getPermissionsAsync()
@@ -54,7 +56,6 @@ export function usePushNotifications() {
                 // Тихо проглатываем — на симуляторе и в dev-сборке может не работать
             }
 
-            // Android: настроить канал уведомлений
             if (Platform.OS === 'android') {
                 await Notifications.setNotificationChannelAsync('default', {
                     name: 'default',
@@ -66,4 +67,35 @@ export function usePushNotifications() {
 
         registerForPush()
     }, [isAuthenticated])
+
+    // Deep-link: навигация при нажатии на push-уведомление
+    useEffect(() => {
+        if (!isAuthenticated) return
+
+        const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+            const data = response.notification.request.content.data as Record<string, string> | undefined
+            if (!data?.type) return
+
+            switch (data.type) {
+                case 'message':
+                    if (data.conversationId) {
+                        router.push(`/chat/${data.conversationId}`)
+                    }
+                    break
+                case 'follower':
+                    if (data.userId) {
+                        router.push(`/user/${data.userId}`)
+                    }
+                    break
+                case 'comment':
+                case 'votes':
+                    if (data.pollId) {
+                        router.push(`/poll/${data.pollId}`)
+                    }
+                    break
+            }
+        })
+
+        return () => subscription.remove()
+    }, [isAuthenticated, router])
 }

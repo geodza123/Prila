@@ -393,6 +393,11 @@ tbody tr:last-child td {
   color: #000;
 }
 
+.btn-info {
+  background: var(--info);
+  color: #fff;
+}
+
 .btn-outline {
   background: transparent;
   border: 1px solid var(--border-light);

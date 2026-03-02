@@ -137,8 +137,9 @@
             <td data-label="Дата" style="color:var(--text-muted); font-size:13px;">${formatDate(report.createdAt)}</td>
             <td data-label="">
               ${report.status === 'pending' ? `
-                <div class="btn-group">
+                <div class="btn-group" style="flex-wrap:wrap;gap:6px;">
                   <button class="btn btn-sm btn-outline" onclick="resolve('${report.id}', 'dismiss')">Отклонить</button>
+                  <button class="btn btn-sm btn-info" onclick="resolve('${report.id}', 'hide_post')">Скрыть пост</button>
                   <button class="btn btn-sm btn-warning" onclick="resolve('${report.id}', 'warn')">Предупредить</button>
                   <button class="btn btn-sm btn-danger" onclick="resolve('${report.id}', 'ban')">Забанить</button>
                 </div>
@@ -158,8 +159,13 @@
         }
 
         async function resolve(reportId, action) {
-            const labels = { dismiss: 'Отклонить жалобу', warn: 'Предупредить и скрыть пост', ban: 'Забанить автора и скрыть пост' };
-            const types = { dismiss: 'btn-outline', warn: 'btn-warning', ban: 'btn-danger' };
+            const labels = {
+                dismiss: 'Отклонить жалобу (оставить пост)',
+                hide_post: 'Скрыть пост',
+                warn: 'Предупредить автора (скрыть пост)',
+                ban: 'Забанить автора (скрыть пост + бан)'
+            };
+            const types = { dismiss: 'btn-outline', hide_post: 'btn-info', warn: 'btn-warning', ban: 'btn-danger' };
 
             showModal('Обработать жалобу', `<p>${labels[action]}?</p>`, [
                 { text: 'Отмена', className: 'btn-outline', onClick: () => { } },

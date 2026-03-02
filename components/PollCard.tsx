@@ -229,7 +229,9 @@ export default function PollCard({
   };
 
   const handleSliderVote = () => {
-    if (poll.hasVoted || isVoting || isOwnPoll) return;
+    // Разрешаем переголосование при isChangingVote
+    if (isVoting || isOwnPoll) return;
+    if (poll.hasVoted && !isChangingVote) return;
 
     const roundedValue = Math.round(sliderValue);
     let targetOption = localOptions.find((opt) => parseInt(opt.text.trim(), 10) === roundedValue);
@@ -535,12 +537,12 @@ export default function PollCard({
         commentsCount={poll.commentsCount}
       />
 
-      {/* Quiz Feedback Overlay */}
+      {/* Quiz Feedback — компактный баннер */}
       {quizFeedback && (
-        <View style={[styles.quizFeedbackOverlay, quizFeedback.isCorrect ? styles.quizCorrect : styles.quizIncorrect]}>
+        <View style={[styles.quizFeedbackBanner, quizFeedback.isCorrect ? styles.quizCorrect : styles.quizIncorrect]}>
           <Ionicons
             name={quizFeedback.isCorrect ? 'checkmark-circle' : 'close-circle'}
-            size={48}
+            size={22}
             color={BrandColors.white}
           />
           <Text style={styles.quizFeedbackText}>
@@ -709,32 +711,31 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: BrandColors.textSecondary,
   },
-  quizFeedbackOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
+  quizFeedbackBanner: {
+    flexDirection: 'row',
     alignItems: 'center',
-    zIndex: 100,
-    borderRadius: 16,
+    justifyContent: 'center',
     gap: 8,
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 12,
   },
   quizCorrect: {
-    backgroundColor: 'rgba(34, 197, 94, 0.85)',
+    backgroundColor: 'rgba(34, 197, 94, 0.9)',
   },
   quizIncorrect: {
-    backgroundColor: 'rgba(239, 68, 68, 0.85)',
+    backgroundColor: 'rgba(239, 68, 68, 0.9)',
   },
   quizFeedbackText: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '700',
     color: BrandColors.white,
   },
   quizFeedbackXp: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     color: 'rgba(255, 255, 255, 0.9)',
   },
   explanationContainer: {

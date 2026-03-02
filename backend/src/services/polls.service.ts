@@ -1,6 +1,6 @@
 import { prisma } from '../lib/prisma'
 import { CreatePollRequest } from '../types'
-import { addXp } from '../utils/xp'
+import { addXp, deductXp } from '../utils/xp'
 
 export class PollsService {
   // Get polls with filters
@@ -441,9 +441,12 @@ export class PollsService {
         ; (poll as any).type = 'quiz'
     }
 
-    // XP: 50 за обычный опрос + 20 бонус за опрос в сообществе
-    const xpReward = communityId ? 70 : 50
-    await addXp(prisma, userId, xpReward)
+    // XP: +50 за обычный опрос, -20 за опрос в сообществе (тратим)
+    if (communityId) {
+      await deductXp(prisma, userId, 20)
+    } else {
+      await addXp(prisma, userId, 50)
+    }
 
     return poll
   }

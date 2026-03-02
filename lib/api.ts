@@ -72,8 +72,9 @@ class ApiClient {
           await this.clearToken()
         }
 
-        // Backend возвращает { error: "текст" }, Axios стандартно ожидает { message: "текст" }
-        const message = error.response?.data?.error || error.response?.data?.message || error.message || 'An error occurred'
+        // Backend возвращает { error: "Bad Request", message: "описание" }
+        // Приоритет: message (описание) > error (тип) > fallback
+        const message = error.response?.data?.message || error.response?.data?.error || error.message || 'An error occurred'
         throw new Error(message)
       }
     )

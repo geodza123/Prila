@@ -207,7 +207,7 @@ export default function PollPreview({ question, backgroundImage, options }: Poll
         >
           {/* Gradient Overlay */}
           <LinearGradient
-            colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.8)']}
+            colors={['transparent', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.7)']}
             style={styles.gradient}
           >
             {renderContent()}
@@ -237,8 +237,8 @@ const styles = StyleSheet.create({
   gradient: {
     flex: 1,
     justifyContent: 'flex-end',
-    paddingTop: 120,
-    paddingBottom: 160,
+    paddingTop: 80,
+    paddingBottom: 120,
     paddingHorizontal: 24,
   },
   questionContainer: {

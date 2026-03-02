@@ -25,7 +25,7 @@ class SocketClient {
         if (this.connectPromise) return this.connectPromise
 
         this.connectPromise = new Promise(async (resolve) => {
-            const token = await AsyncStorage.getItem('auth_token')
+            const token = await AsyncStorage.getItem('@photowite_token')
             if (!token) {
                 this.connectPromise = null
                 return resolve()
