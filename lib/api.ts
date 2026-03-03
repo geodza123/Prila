@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as FileSystem from 'expo-file-system/legacy'
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 import {
   ApiError,
@@ -63,9 +64,8 @@ class ApiClient {
     this.client.interceptors.response.use(
       (response) => response,
       async (error: AxiosError<ApiError>) => {
-        console.error('[API ERROR] Network failed for:', error.config?.url)
-        console.error('[API ERROR] Code:', error.code)
-        console.error('[API ERROR] Message:', error.message)
+        // Ожидаемые ошибки — warn вместо error чтобы НЕ создавать красные оверлеи в Expo Dev
+        console.warn('[API] Error:', error.config?.url, error.response?.status ?? error.code)
 
         // If 401, clear token and redirect to auth
         if (error.response?.status === 401) {
@@ -102,7 +102,7 @@ class ApiClient {
     try {
       await AsyncStorage.removeItem(TOKEN_KEY)
     } catch (error) {
-      console.error('Error clearing token:', error)
+      console.warn('Error clearing token:', error)
     }
   }
 
@@ -303,40 +303,38 @@ class ApiClient {
   }
 
   // Upload image via backend proxy (multipart)
-  // Using fetch instead of axios - axios has issues with FormData in React Native
+  // Using FileSystem.uploadAsync instead of fetch/FormData due to React Native boundary issues
   async uploadImageViaProxy(uri: string, filename: string): Promise<{ publicUrl: string; key: string }> {
     console.log('[API] uploadImageViaProxy called, uri:', uri, 'filename:', filename)
-
-    const formData = new FormData()
-
-    // React Native FormData format
-    formData.append('file', {
-      uri,
-      name: filename,
-      type: 'image/jpeg',
-    } as any)
-
     const token = await this.getToken()
-    console.log('[API] Sending POST to /upload via fetch...')
 
-    const response = await fetch(`${API_URL}/upload`, {
-      method: 'POST',
-      headers: {
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-        // DO NOT set Content-Type - fetch will set it with boundary
-      },
-      body: formData,
-    })
+    try {
+      const response = await FileSystem.uploadAsync(`${API_URL}/upload`, uri, {
+        fieldName: 'file',
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        mimeType: 'image/jpeg',
+        headers: {
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}))
-      console.error('[API] Upload failed:', response.status, errorData)
-      throw new Error(errorData.message || `Upload failed: ${response.status}`)
+      if (response.status !== 200) {
+        let errorData = { message: '' };
+        try {
+          errorData = JSON.parse(response.body);
+        } catch (e) { }
+        console.error('[API] Upload failed:', response.status, errorData);
+        throw new Error(errorData.message || `Upload failed: ${response.status}`);
+      }
+
+      const data = JSON.parse(response.body);
+      console.log('[API] Upload response:', data);
+      return data;
+    } catch (error: any) {
+      console.error('[API] FileSystem.uploadAsync error:', error);
+      throw error;
     }
-
-    const data = await response.json()
-    console.log('[API] Upload response:', data)
-    return data
   }
 
   // User profile endpoints

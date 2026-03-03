@@ -605,6 +605,30 @@ tbody tr:last-child td {
   color: var(--text-muted);
 }
 
+/* Универсальный класс для инпутов вне .form-group (сообщества, quiz и т.д.) */
+.form-input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color var(--transition);
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.form-input::placeholder {
+  color: var(--text-muted);
+}
+
 .login-btn {
   width: 100%;
   padding: 13px;

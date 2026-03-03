@@ -3,17 +3,20 @@ import ProfileAnalytics from '@/components/ProfileAnalytics';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTourMeasurements } from '@/contexts/TourMeasurementsContext';
 import { api } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useRef } from 'react';
 import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { registerRef } = useTourMeasurements();
+  const settingsRef = useRef<View>(null);
 
   // Fetch profile with statistics
   const { data: profileData, isLoading: profileLoading } = useQuery({
@@ -220,7 +223,7 @@ export default function ProfileScreen() {
           >
             <View style={styles.menuItemLeft}>
               <IconSymbol size={24} name="bookmark.fill" color={BrandColors.white} />
-              <Text style={styles.menuItemText}>Закладки</Text>
+              <Text style={styles.menuItemText}>Избранное</Text>
             </View>
             <IconSymbol size={20} name="chevron.right" color={BrandColors.gray} />
           </TouchableOpacity>
@@ -242,6 +245,14 @@ export default function ProfileScreen() {
           <View style={styles.menuDivider} />
 
           <TouchableOpacity
+            ref={(ref) => {
+              if (ref) {
+                // @ts-ignore
+                settingsRef.current = ref;
+                // Регистрируем для spotlight тура
+                setTimeout(() => registerRef('settings_menu_item', ref), 400);
+              }
+            }}
             style={styles.menuItem}
             onPress={handleSettings}
             activeOpacity={0.7}

@@ -4,15 +4,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Dimensions,
-  ImageBackground,
+  Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface PollPreviewProps {
   question: string;
@@ -28,36 +29,31 @@ export default function PollPreview({ question, backgroundImage, options }: Poll
     setSelectedOption(index);
   };
 
-  // Check if it's a large scale (numeric options, more than 10)
-  const isLargeScale = useMemo(() => {
-    if (options.length <= 10) return false;
+  const isScale = useMemo(() => {
+    if (options.length < 3) return false;
     return options.every(opt => /^\d+$/.test(opt.trim()));
   }, [options]);
 
-  // Get scale range
   const scaleRange = useMemo(() => {
-    if (!isLargeScale) return { min: 1, max: 100 };
+    if (!isScale) return { min: 1, max: 100 };
     const values = options.map(opt => parseInt(opt.trim(), 10));
     return {
       min: Math.min(...values),
       max: Math.max(...values),
     };
-  }, [options, isLargeScale]);
+  }, [options, isScale]);
 
-  // Initialize slider value to middle of range when it becomes a large scale
   useEffect(() => {
-    if (isLargeScale) {
+    if (isScale) {
       const middleValue = Math.round((scaleRange.min + scaleRange.max) / 2);
       setSliderValue(middleValue);
     }
-  }, [isLargeScale, scaleRange]);
+  }, [isScale, scaleRange]);
 
   const handleSliderVote = () => {
     const roundedValue = Math.round(sliderValue);
-    // Try exact match first
     let index = options.findIndex(opt => parseInt(opt.trim(), 10) === roundedValue);
 
-    // If no exact match, find closest
     if (index === -1 && options.length > 0) {
       let closestIndex = 0;
       let closestDiff = Math.abs(parseInt(options[0].trim(), 10) - roundedValue);
@@ -77,194 +73,184 @@ export default function PollPreview({ question, backgroundImage, options }: Poll
     }
   };
 
-  const renderContent = () => (
-    <>
-      {/* Question */}
-      <View style={styles.questionContainer}>
-        <Text style={styles.question}>{question}</Text>
-      </View>
-
-      {/* Options */}
-      <View style={styles.optionsContainer}>
-        {selectedOption === null ? (
-          // Show voting UI
-          isLargeScale ? (
-            // Large scale - show slider
-            <View style={styles.sliderContainer}>
-              <Text style={styles.sliderValue}>{Math.round(sliderValue)}</Text>
-              <View style={styles.sliderWrapper}>
-                <Text style={styles.sliderMinMax}>{scaleRange.min}</Text>
-                <Slider
-                  style={styles.slider}
-                  minimumValue={scaleRange.min}
-                  maximumValue={scaleRange.max}
-                  step={1}
-                  value={sliderValue}
-                  onValueChange={(val: number) => setSliderValue(Math.round(val))}
-                  minimumTrackTintColor={BrandColors.primary}
-                  maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
-                  thumbTintColor={BrandColors.primary}
-                />
-                <Text style={styles.sliderMinMax}>{scaleRange.max}</Text>
-              </View>
-              <Pressable
-                style={({ pressed }: { pressed: boolean }) => [
-                  styles.voteSubmitButton,
-                  pressed && styles.voteSubmitButtonPressed,
-                ]}
-                onPress={handleSliderVote}
-              >
-                <Text style={styles.voteSubmitButtonText}>Проголосовать</Text>
-              </Pressable>
+  const renderOptions = () => (
+    <View style={styles.optionsContainer}>
+      {selectedOption === null ? (
+        isScale ? (
+          <View style={styles.sliderContainer}>
+            <Text style={styles.sliderValue}>{Math.round(sliderValue)}</Text>
+            <View style={styles.sliderWrapper}>
+              <Text style={styles.sliderMinMax}>{scaleRange.min}</Text>
+              <Slider
+                style={styles.slider}
+                minimumValue={scaleRange.min}
+                maximumValue={scaleRange.max}
+                step={1}
+                value={sliderValue}
+                onValueChange={(val: number) => setSliderValue(Math.round(val))}
+                minimumTrackTintColor={BrandColors.primary}
+                maximumTrackTintColor="rgba(255, 255, 255, 0.3)"
+                thumbTintColor={BrandColors.primary}
+              />
+              <Text style={styles.sliderMinMax}>{scaleRange.max}</Text>
             </View>
-          ) : (
-            // Regular buttons
-            options.map((option, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.voteButton}
-                onPress={() => handleOptionPress(index)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.voteButtonText}>{option}</Text>
-              </TouchableOpacity>
-            ))
-          )
+            <Pressable
+              style={({ pressed }: { pressed: boolean }) => [
+                styles.voteSubmitButton,
+                pressed && styles.voteSubmitButtonPressed,
+              ]}
+              onPress={handleSliderVote}
+            >
+              <Text style={styles.voteSubmitButtonText}>Проголосовать</Text>
+            </Pressable>
+          </View>
         ) : (
-          // Show results after selection
-          isLargeScale ? (
-            // Large scale results
-            <View style={styles.sliderResultsContainer}>
-              <View style={styles.sliderResultRow}>
-                <View style={styles.sliderResultItem}>
-                  <Text style={styles.sliderResultLabel}>Среднее</Text>
-                  <Text style={styles.sliderResultValueText}>50</Text>
-                </View>
-                <View style={styles.sliderResultDivider} />
-                <View style={styles.sliderResultItem}>
-                  <Text style={styles.sliderResultLabel}>Ваш голос</Text>
-                  <Text style={[styles.sliderResultValueText, styles.sliderResultValueHighlight]}>
-                    {options[selectedOption]}
-                  </Text>
-                </View>
+          options.map((option, index) => (
+            <TouchableOpacity
+              key={index}
+              style={styles.voteButton}
+              onPress={() => handleOptionPress(index)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.voteButtonText}>{option}</Text>
+            </TouchableOpacity>
+          ))
+        )
+      ) : (
+        isScale ? (
+          <View style={styles.sliderResultsContainer}>
+            <View style={styles.sliderResultRow}>
+              <View style={styles.sliderResultItem}>
+                <Text style={styles.sliderResultLabel}>Среднее</Text>
+                <Text style={styles.sliderResultValueText}>50</Text>
               </View>
-              <TouchableOpacity onPress={() => setSelectedOption(null)}>
-                <Text style={styles.resetHint}>Нажмите для сброса</Text>
-              </TouchableOpacity>
+              <View style={styles.sliderResultDivider} />
+              <View style={styles.sliderResultItem}>
+                <Text style={styles.sliderResultLabel}>Ваш голос</Text>
+                <Text style={[styles.sliderResultValueText, styles.sliderResultValueHighlight]}>
+                  {options[selectedOption]}
+                </Text>
+              </View>
             </View>
-          ) : (
-            // Regular results
-            options.map((option, index) => {
-              const isSelected = selectedOption === index;
-              // Mock percentage for preview
-              const percentage = isSelected ? 45 : Math.floor(Math.random() * 30 + 15);
+            <TouchableOpacity onPress={() => setSelectedOption(null)}>
+              <Text style={styles.resetHint}>Нажмите для сброса</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          options.map((option, index) => {
+            const isSelected = selectedOption === index;
+            const percentage = isSelected ? 45 : Math.floor(Math.random() * 30 + 15);
 
-              return (
-                <TouchableOpacity key={index} onPress={() => setSelectedOption(null)}>
-                  <View style={styles.resultContainer}>
-                    <View style={styles.resultHeader}>
-                      <Text
-                        style={[
-                          styles.optionText,
-                          isSelected && styles.selectedOptionText,
-                        ]}
-                      >
-                        {option}
-                      </Text>
-                      <Text style={styles.percentageText}>{percentage}%</Text>
-                    </View>
-                    <View style={styles.progressBarBg}>
-                      <View
-                        style={[
-                          styles.progressBar,
-                          { width: `${percentage}%` },
-                          isSelected && styles.selectedProgressBar,
-                        ]}
-                      />
-                    </View>
+            return (
+              <TouchableOpacity key={index} onPress={() => setSelectedOption(null)}>
+                <View style={styles.resultContainer}>
+                  <View style={styles.resultHeader}>
+                    <Text
+                      style={[
+                        styles.optionText,
+                        isSelected && styles.selectedOptionText,
+                      ]}
+                    >
+                      {option}
+                    </Text>
+                    <Text style={styles.percentageText}>{percentage}%</Text>
                   </View>
-                </TouchableOpacity>
-              );
-            })
-          )
-        )}
-      </View>
-
-      {/* Reset hint - only for non-large-scale */}
-      {selectedOption !== null && !isLargeScale && (
-        <Text style={styles.resetHint}>Нажмите на вариант для сброса</Text>
+                  <View style={styles.progressBarBg}>
+                    <View
+                      style={[
+                        styles.progressBar,
+                        { width: `${percentage}%` },
+                        isSelected && styles.selectedProgressBar,
+                      ]}
+                    />
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })
+        )
       )}
-    </>
+    </View>
   );
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      {/* Фото — хорошо видно */}
       {backgroundImage ? (
-        <ImageBackground
-          source={{ uri: backgroundImage }}
-          style={styles.backgroundImage}
-          resizeMode="cover"
-        >
-          {/* Gradient Overlay */}
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.7)']}
-            style={styles.gradient}
-          >
-            {renderContent()}
-          </LinearGradient>
-        </ImageBackground>
+        <View style={styles.imageWrapper}>
+          <Image
+            source={{ uri: backgroundImage }}
+            style={styles.image}
+            resizeMode="contain"
+          />
+        </View>
       ) : (
-        <View style={[styles.backgroundImage, styles.noImageBackground]}>
-          <View style={styles.gradient}>{renderContent()}</View>
+        <View style={[styles.imageWrapper, styles.noImagePlaceholder]}>
+          <Text style={styles.noImageText}>📷</Text>
         </View>
       )}
-    </View>
+
+      {/* Вопрос и варианты */}
+      <View style={styles.contentSection}>
+        <Text style={styles.question}>{question}</Text>
+        {renderOptions()}
+        {selectedOption !== null && !isScale && (
+          <Text style={styles.resetHint}>Нажмите на вариант для сброса</Text>
+        )}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
+    flex: 1,
+    backgroundColor: BrandColors.dark,
   },
-  backgroundImage: {
+  scrollContent: {
+    flexGrow: 1,
+  },
+  imageWrapper: {
+    width: SCREEN_WIDTH,
+    aspectRatio: 1,
+    backgroundColor: '#111',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  image: {
     width: '100%',
     height: '100%',
   },
-  noImageBackground: {
+  noImagePlaceholder: {
+    height: 200,
     backgroundColor: BrandColors.dark,
   },
-  gradient: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    paddingTop: 80,
-    paddingBottom: 120,
-    paddingHorizontal: 24,
+  noImageText: {
+    fontSize: 48,
+    opacity: 0.3,
   },
-  questionContainer: {
-    marginBottom: 32,
-    paddingHorizontal: 8,
+  contentSection: {
+    padding: 20,
+    paddingBottom: 40,
   },
   question: {
     fontSize: 22,
     fontWeight: '700',
     color: BrandColors.white,
     textAlign: 'left',
-    lineHeight: 40,
-    textShadowColor: 'rgba(0, 0, 0, 0.8)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
+    lineHeight: 30,
+    marginBottom: 20,
   },
   optionsContainer: {
     gap: 14,
-    marginBottom: 20,
+    marginBottom: 12,
   },
   voteButton: {
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(139, 92, 246, 0.15)',
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: 'rgba(139, 92, 246, 0.4)',
     borderRadius: 14,
-    paddingVertical: 20,
+    paddingVertical: 18,
     paddingHorizontal: 24,
   },
   voteButtonText: {
@@ -274,12 +260,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   resultContainer: {
-    marginBottom: 14,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    marginBottom: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   resultHeader: {
     flexDirection: 'row',
@@ -304,13 +290,13 @@ const styles = StyleSheet.create({
   },
   progressBarBg: {
     height: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 4,
     overflow: 'hidden',
   },
   progressBar: {
     height: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
     borderRadius: 4,
   },
   selectedProgressBar: {
@@ -318,12 +304,11 @@ const styles = StyleSheet.create({
   },
   resetHint: {
     fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: 'rgba(255, 255, 255, 0.4)',
     textAlign: 'center',
     fontStyle: 'italic',
     marginTop: 8,
   },
-  // Slider styles
   sliderContainer: {
     alignItems: 'center',
     paddingVertical: 16,
@@ -358,7 +343,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     borderRadius: 12,
     marginTop: 20,
-    zIndex: 100,
   },
   voteSubmitButtonPressed: {
     backgroundColor: BrandColors.primaryDark,
@@ -369,7 +353,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: BrandColors.white,
   },
-  // Slider results styles
   sliderResultsContainer: {
     alignItems: 'center',
     paddingVertical: 16,

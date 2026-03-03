@@ -38,8 +38,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const userData = await api.getMe()
         setUser(userData)
       }
-    } catch (error) {
-      console.error('Auth check failed:', error)
+    } catch {
+      // Токен устарел или невалиден — просто сбрасываем сессию
       await api.clearToken()
       setUser(null)
     } finally {
@@ -55,7 +55,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       mixpanel.identify(response.user.id)
       mixpanel.track('Log In', { method: 'email' })
     } catch (error) {
-      console.error('Login failed:', error)
       throw error
     }
   }
@@ -69,7 +68,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       mixpanel.identify(response.user.id)
       mixpanel.track('Sign Up', { method: 'email' })
     } catch (error) {
-      console.error('Register failed:', error)
       throw error
     }
   }
@@ -81,7 +79,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       mixpanel.reset()
       setUser(null)
     } catch (error) {
-      console.error('Logout failed:', error)
+      console.warn('Logout failed:', error)
     }
   }
 

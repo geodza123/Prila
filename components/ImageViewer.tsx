@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, SafeAreaView, StyleSheet, TouchableOpacity } from 'react-native';
@@ -44,16 +44,15 @@ export function ImageViewer({
         return;
       }
 
-      // Download image to local file system first
       const fileExt = imageUrl.split('.').pop()?.split('?')[0] || 'jpg';
       const fileName = `photovote_${Date.now()}.${fileExt}`;
-      // @ts-ignore - documentDirectory is a valid export in expo-file-system
-      if (!FileSystem.documentDirectory) {
+      // Определяем директорию для временного файла
+      const dir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
+      if (!dir) {
         Alert.alert('Ошибка', 'Не удалось определить директорию для сохранения.');
         return;
       }
-      // @ts-ignore - documentDirectory is a valid export in expo-file-system
-      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
+      const fileUri = `${dir}${fileName}`;
 
       const downloadRes = await FileSystem.downloadAsync(imageUrl, fileUri);
 

@@ -53,18 +53,26 @@ export default function RegisterScreen() {
     setIsLoading(true)
     try {
       await register(email, password)
-      Alert.alert(
-        'Регистрация успешна',
-        'Вы успешно зарегистрировались!',
-        [
-          {
-            text: 'OK',
-            onPress: () => router.replace('/(tabs)')
-          }
-        ]
-      )
-    } catch (error) {
-      Alert.alert('Ошибка', error instanceof Error ? error.message : 'Не удалось зарегистрироваться')
+      // Тур запустится автоматически через isNewUser — дополнительный Alert не нужен
+      router.replace('/(tabs)')
+    } catch (error: any) {
+      // HTTP 409 = email уже занят
+      const is409 = error?.response?.status === 409
+        || error?.status === 409
+        || error?.message?.includes('already exists')
+        || error?.message?.includes('409')
+      if (is409) {
+        Alert.alert(
+          'Email уже занят',
+          'Пользователь с таким email уже зарегистрирован. Войдите в аккаунт.',
+          [
+            { text: 'Войти', onPress: () => router.replace('/auth/login') },
+            { text: 'Отмена', style: 'cancel' },
+          ]
+        )
+      } else {
+        Alert.alert('Ошибка', error?.message || 'Не удалось зарегистрироваться. Проверьте подключение.')
+      }
     } finally {
       setIsLoading(false)
     }

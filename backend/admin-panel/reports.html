@@ -124,7 +124,7 @@
             <td data-label="Причина" style="font-weight:500;">${REASON_LABELS[report.reason] || report.reason}</td>
             <td data-label="Опрос">
               ${report.poll
-                            ? `<a href="user-polls.html?userId=${report.poll.userId}" style="font-weight:500;">${report.poll.title}</a>`
+                            ? `<a href="user-polls.html?userId=${report.poll.userId}&ref=reports&focusPollId=${report.poll.id}" style="font-weight:500;">${report.poll.title}</a>`
                             : '<span style="color:var(--text-muted);">Удалён</span>'
                         }
             </td>

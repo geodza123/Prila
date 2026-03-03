@@ -129,6 +129,29 @@ export default async function adminRoutes(app: FastifyInstance) {
         } catch (e: any) { return reply.code(500).send({ error: e.message }) }
     })
 
+    app.delete('/facts/:id', async (req: any, reply) => {
+        try {
+            const { prisma } = await import('../lib/prisma')
+            const factId = req.params.id
+
+            const fact = await prisma.poll.findUnique({
+                where: { id: factId }
+            })
+
+            if (!fact) {
+                return reply.code(404).send({ error: 'Fact not found' })
+            }
+
+            await prisma.poll.delete({
+                where: { id: factId }
+            })
+
+            return reply.send({ success: true })
+        } catch (e: any) {
+            return reply.code(500).send({ error: e.message })
+        }
+    })
+
     // --- Пари (predictions) ---
     app.get('/predictions', async (_req, reply) => {
         try {
@@ -247,6 +270,22 @@ export default async function adminRoutes(app: FastifyInstance) {
                 orderBy: { createdAt: 'desc' }
             })
             return reply.send(bets)
+        } catch (e: any) { return reply.code(500).send({ error: e.message }) }
+    })
+
+    app.delete('/predictions/:id', async (req: any, reply) => {
+        try {
+            const { prisma } = await import('../lib/prisma')
+            const predictionId = req.params.id
+
+            // Delete related bets first
+            await prisma.bet.deleteMany({ where: { predictionId } })
+            // Delete options
+            await prisma.predictionOption.deleteMany({ where: { predictionId } })
+            // Delete prediction
+            await prisma.prediction.delete({ where: { id: predictionId } })
+
+            return reply.send({ success: true })
         } catch (e: any) { return reply.code(500).send({ error: e.message }) }
     })
 }

@@ -172,8 +172,10 @@
 
                     const resolveBtn = p.status === 'active'
                         ? `<button class="btn btn-primary" style="font-size:13px;padding:6px 16px;margin-top:12px;" onclick="openResolveModal('${p.id}', ${JSON.stringify(p.options).replace(/"/g, '&quot;')})">🏆 Резолвить</button>
-                           <button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;margin-left:8px;" onclick="viewBets('${p.id}')">👁 Ставки</button>`
-                        : `<button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;" onclick="viewBets('${p.id}')">👁 Ставки</button>`;
+                           <button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;margin-left:8px;" onclick="viewBets('${p.id}')">👁 Ставки</button>
+                           <button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;margin-left:8px;color:#EF4444;" onclick="deletePrediction('${p.id}', '${p.title}')">🗑️ Удалить</button>`
+                        : `<button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;" onclick="viewBets('${p.id}')">👁 Ставки</button>
+                           <button class="btn btn-outline" style="font-size:13px;padding:6px 16px;margin-top:12px;margin-left:8px;color:#EF4444;" onclick="deletePrediction('${p.id}', '${p.title}')">🗑️ Удалить</button>`;
 
                     return `
                         <div style="padding:16px;background:rgba(255,255,255,0.05);border-radius:12px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.08);">
@@ -256,6 +258,17 @@
                 );
             } catch (err) {
                 showToast(err.message || 'Ошибка загрузки', 'error');
+            }
+        }
+
+        async function deletePrediction(predictionId, title) {
+            if (!confirm(`Удалить пари "${title}"? Это действие необратимо и удалит все ставки!`)) return;
+            try {
+                await API.request(`/admin/predictions/${predictionId}`, { method: 'DELETE' });
+                showToast('Пари удалено', 'success');
+                loadPredictions();
+            } catch (err) {
+                showToast(err.message || 'Ошибка удаления', 'error');
             }
         }
 

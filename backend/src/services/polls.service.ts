@@ -454,7 +454,7 @@ export class PollsService {
   // Get user's created polls
   async getUserPolls(userId: string) {
     return prisma.poll.findMany({
-      where: { userId },
+      where: { userId, isHidden: false },
       include: {
         options: true,
         _count: {

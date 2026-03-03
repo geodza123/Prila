@@ -17,7 +17,7 @@ const CARD_WIDTH = Dimensions.get('window').width - CARD_HORIZONTAL_MARGIN;
 
 interface PollImageCarouselProps {
     options: PollOption[];
-    onImageTap?: () => void;
+    onImageTap?: (index: number) => void;
 }
 
 /**
@@ -43,8 +43,8 @@ export default function PollImageCarousel({ options, onImageTap }: PollImageCaro
     }).current;
 
     const renderItem = useCallback(
-        ({ item }: { item: PollOption }) => (
-            <Pressable style={styles.slide} onPress={onImageTap}>
+        ({ item, index }: { item: PollOption; index: number }) => (
+            <Pressable style={styles.slide} onPress={() => onImageTap?.(index)}>
                 <Image
                     source={{ uri: item.imageUrl! }}
                     style={styles.image}

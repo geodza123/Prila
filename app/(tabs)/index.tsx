@@ -4,6 +4,7 @@ import PollCard from '@/components/PollCard';
 import PredictionCard from '@/components/PredictionCard';
 import { BrandColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTour } from '@/contexts/TourContext';
 import { useFollowUser, useUnfollowUser } from '@/hooks/useFollows';
 import { useAddFavorite, usePolls, useRemoveFavorite, useVote } from '@/hooks/usePolls';
 import { Prediction, usePlaceBet, usePredictions, useResolvePrediction } from '@/hooks/usePredictions';
@@ -11,7 +12,7 @@ import { Poll, PollFilters } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -30,11 +31,19 @@ const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 export default function FeedScreen() {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
+  const { activeFeedTab } = useTour();
   const [activeTab, setActiveTab] = useState<'poll' | 'knowledge' | 'predictions' | 'following'>('poll');
   const [filters, setFilters] = useState<PollFilters>({});
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+
+  // Тур управляет активной вкладкой ленты
+  useEffect(() => {
+    if (activeFeedTab && activeFeedTab !== activeTab) {
+      handleTabChange(activeFeedTab);
+    }
+  }, [activeFeedTab]);
 
   // Fetch polls with React Query
   const {
@@ -176,7 +185,7 @@ export default function FeedScreen() {
     );
   }, [resolveMutation, refetchPredictions]);
 
-  const renderPollItem = useCallback(({ item }: { item: Poll }) => (
+  const renderPollItem = useCallback(({ item, index }: { item: Poll; index: number }) => (
     <PollCard
       poll={item}
       onVote={handleVote}
@@ -185,6 +194,7 @@ export default function FeedScreen() {
       onCreatorPress={handleCreatorPress}
       isVoting={voteMutation.isPending}
       currentUserId={user?.id}
+      isFirstCard={index === 0}
     />
   ), [handleVote, handleFavorite, handleFollow, handleCreatorPress, voteMutation.isPending, user?.id]);
 

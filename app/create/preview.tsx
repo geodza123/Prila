@@ -77,18 +77,20 @@ export default function PreviewScreen() {
       // Refresh user to update XP
       refreshUser();
 
-      // Запоминаем communityId до сброса данных (resetPollData его обнулит)
-      const returnToCommunity = pollData.communityId;
+      // Запоминаем данные сообщества до сброса (resetPollData их обнулит)
+      const returnToCommunityId = pollData.communityId;
+      const returnToCommunityName = pollData.communityName;
 
       // Reset poll data and navigate
       resetPollData();
 
       // Очищаем весь стек создания и навигируем в нужное место
-      if (returnToCommunity) {
+      if (returnToCommunityId) {
         router.dismissAll();
-        router.push(`/community/${returnToCommunity}` as any);
+        router.replace(`/communities/feed?id=${returnToCommunityId}&name=${encodeURIComponent(returnToCommunityName || '')}` as any);
       } else {
         router.dismissAll();
+        router.replace('/(tabs)');
       }
     },
     onError: (error: Error) => {

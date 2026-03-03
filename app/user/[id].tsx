@@ -98,14 +98,14 @@ export default function UserProfileScreen() {
       <SafeAreaView style={styles.container}>
         <Stack.Screen options={{ headerShown: false }} />
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity onPress={() => router.dismiss()} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color={BrandColors.white} />
           </TouchableOpacity>
         </View>
         <View style={styles.errorContainer}>
           <Ionicons name="alert-circle-outline" size={64} color={BrandColors.gray} />
           <Text style={styles.errorText}>Пользователь не найден</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.retryButton} onPress={() => router.dismiss()}>
             <Text style={styles.retryButtonText}>Назад</Text>
           </TouchableOpacity>
         </View>
@@ -119,7 +119,7 @@ export default function UserProfileScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.dismiss()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={BrandColors.white} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Профиль</Text>

@@ -30,7 +30,7 @@ function translateCategory(category: string): string {
 }
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -54,6 +54,7 @@ import {
   PollScaleResults,
 } from './polls';
 import CommentsSheet from './polls/CommentsSheet';
+import { useTourMeasurements } from '@/contexts/TourMeasurementsContext';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const VOTE_CHANGE_WINDOW_MS = 5 * 60 * 1000;
@@ -66,6 +67,8 @@ interface PollCardProps {
   onCreatorPress?: (userId: string) => void;
   isVoting?: boolean;
   currentUserId?: string;
+  /** Первая карточка в ленте — регистрирует свои кнопки в TourMeasurementsContext */
+  isFirstCard?: boolean;
 }
 
 export default function PollCard({
@@ -76,8 +79,10 @@ export default function PollCard({
   onCreatorPress,
   isVoting,
   currentUserId,
+  isFirstCard = false,
 }: PollCardProps) {
   const isOwnPoll = currentUserId ? poll.creatorId === currentUserId : false;
+  const { registerRef } = useTourMeasurements();
   const [showResults, setShowResults] = useState(poll.hasVoted || isOwnPoll || false);
   const [selectedOption, setSelectedOption] = useState<string | undefined>(poll.votedOptionId || undefined);
   const [isFavorite, setIsFavorite] = useState(poll.isFavorite || false);
@@ -87,6 +92,7 @@ export default function PollCard({
   const [showMenu, setShowMenu] = useState(false);
   const [sliderValue, setSliderValue] = useState(50);
   const [showImageViewer, setShowImageViewer] = useState(false);
+  const [viewerImageIndex, setViewerImageIndex] = useState(0);
   const [isChangingVote, setIsChangingVote] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
 
@@ -229,7 +235,6 @@ export default function PollCard({
   };
 
   const handleSliderVote = () => {
-    // Разрешаем переголосование при isChangingVote
     if (isVoting || isOwnPoll) return;
     if (poll.hasVoted && !isChangingVote) return;
 
@@ -254,6 +259,23 @@ export default function PollCard({
     }
 
     if (targetOption) {
+      // При переголосовании на шкале разрешаем выбор того же варианта
+      if (isChangingVote && canChangeVote && !isQuiz) {
+        const oldOptionId = selectedOption;
+        setSelectedOption(targetOption.id);
+        setIsChangingVote(false);
+        if (oldOptionId !== targetOption.id) {
+          setLocalOptions((prev) =>
+            prev.map((opt) => {
+              if (opt.id === oldOptionId) return { ...opt, voteCount: Math.max(0, opt.voteCount - 1) };
+              if (opt.id === targetOption!.id) return { ...opt, voteCount: opt.voteCount + 1 };
+              return opt;
+            })
+          );
+        }
+        changeVoteMutation.mutate({ pollId: poll.id, optionId: targetOption.id });
+        return;
+      }
       handleVote(targetOption.id);
     }
   };
@@ -324,27 +346,39 @@ export default function PollCard({
   const hasOptionImages = poll.options.some((opt) => opt.imageUrl);
   const hasCarouselImages = poll.carouselImages && poll.carouselImages.length > 1;
 
+  // Собираем все изображения опроса для полноэкранного просмотра
+  const allImages = useMemo(() => {
+    if (hasCarouselImages) {
+      return poll.carouselImages!.filter(Boolean);
+    }
+    if (hasOptionImages) {
+      return poll.options.map((opt) => opt.imageUrl).filter(Boolean) as string[];
+    }
+    if (backgroundImage) {
+      return [backgroundImage];
+    }
+    return [];
+  }, [hasCarouselImages, hasOptionImages, backgroundImage, poll.carouselImages, poll.options]);
+
   // Double tap to open full-screen image viewer, Single tap to show/hide content
-  const handleImageTap = useCallback(() => {
+  const handleImageTap = useCallback((index: number = 0) => {
     const now = Date.now();
     if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      // Двойной клик - отменяем одинарный, открываем фуллскрин
       if (singleTapTimeoutRef.current) {
         clearTimeout(singleTapTimeoutRef.current);
         singleTapTimeoutRef.current = null;
       }
-      if (backgroundImage) {
+      if (allImages.length > 0) {
+        setViewerImageIndex(index);
         setShowImageViewer(true);
       }
     } else {
-      // Потенциальный одинарный клик - ждем DOUBLE_TAP_DELAY
       singleTapTimeoutRef.current = setTimeout(() => {
-        // Если двойного не случилось, переключаем контент
         setShowContent((prev) => !prev);
       }, DOUBLE_TAP_DELAY) as unknown as NodeJS.Timeout;
     }
     lastTapRef.current = now;
-  }, [backgroundImage]);
+  }, [allImages]);
 
   if (isHidden) return null;
 
@@ -359,7 +393,7 @@ export default function PollCard({
       ) : hasOptionImages ? (
         <PollImageCarousel options={localOptions} onImageTap={handleImageTap} />
       ) : backgroundImage ? (
-        <Pressable onPress={handleImageTap}>
+        <Pressable onPress={() => handleImageTap(0)}>
           <ImageBackground
             source={{ uri: backgroundImage }}
             style={styles.cardImage}
@@ -490,6 +524,7 @@ export default function PollCard({
 
           {/* Comment Button */}
           <TouchableOpacity
+            ref={(ref) => { if (isFirstCard && ref) setTimeout(() => { registerRef('comment', ref) }, 800) }}
             style={styles.commentButton}
             onPress={() => setShowComments(true)}
             activeOpacity={0.7}
@@ -510,6 +545,7 @@ export default function PollCard({
           isFollowing={isFollowing}
           isOwnPoll={isOwnPoll}
           showFollowButton={!!onFollow}
+          isFirstCard={isFirstCard}
           onCreatorPress={handleCreatorPress}
           onFollow={handleFollow}
           onFavorite={handleFavorite}
@@ -553,9 +589,10 @@ export default function PollCard({
       )}
 
       {/* Full-screen image viewer */}
-      {backgroundImage && (
+      {allImages.length > 0 && (
         <ImageViewer
-          images={[backgroundImage]}
+          images={allImages}
+          initialIndex={viewerImageIndex}
           visible={showImageViewer}
           onClose={() => setShowImageViewer(false)}
         />

@@ -50,8 +50,19 @@
     const params = new URLSearchParams(window.location.search);
     const userId = params.get('userId');
     const userName = params.get('name') || 'Пользователь';
+    const ref = params.get('ref');
+    const focusPollId = params.get('focusPollId');
 
     document.getElementById('page-title').textContent = `Посты: ${decodeURIComponent(userName)}`;
+
+    // Если пришли из жалоб, меняем кнопку "Назад"
+    if (ref === 'reports') {
+      const backLink = document.querySelector('.page-header p a');
+      if (backLink) {
+        backLink.href = 'reports.html';
+        backLink.textContent = '← Назад к жалобам';
+      }
+    }
 
     async function loadPolls() {
       const container = document.getElementById('content');
@@ -76,7 +87,7 @@
         }
 
         container.innerHTML = polls.map(poll => `
-          <div class="poll-card" id="poll-${poll.id}">
+          <div class="poll-card" id="poll-${poll.id}" style="${focusPollId === poll.id ? 'border: 2px solid var(--primary); box-shadow: 0 0 15px rgba(111, 44, 255, 0.3);' : ''}">
             <div class="poll-header">
               <div>
                 <div class="poll-title">${poll.title}</div>
@@ -113,6 +124,15 @@
             </div>
           </div>
         `).join('');
+
+        if (focusPollId) {
+          setTimeout(() => {
+            const el = document.getElementById(`poll-${focusPollId}`);
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 100);
+        }
       } catch (err) {
         container.innerHTML = `
           <div class="empty-state">

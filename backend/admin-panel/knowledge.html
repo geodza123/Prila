@@ -192,14 +192,17 @@
                         : '<span style="background:#3b82f6;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-left:8px;">Факт</span>';
                     return `
                     <div style="padding: 16px; background: rgba(255,255,255,0.05); border-radius: 12px; margin-bottom: 12px;">
-                      <div>
-                        <strong style="font-size: 15px;">${fact.title}</strong>${badge}
-                        <div style="margin-top: 6px; color: #aaa; font-size: 13px;">
-                          Ответ: <span style="color: #4ade80;">${correctOpt ? correctOpt.text : '—'}</span>
-                          &nbsp;|&nbsp; Голосов: ${fact._count?.votes || 0}
-                          &nbsp;|&nbsp; Вариантов: ${fact.options.length}
+                      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                          <strong style="font-size: 15px;">${fact.title}</strong>${badge}
+                          <div style="margin-top: 6px; color: #aaa; font-size: 13px;">
+                            Ответ: <span style="color: #4ade80;">${correctOpt ? correctOpt.text : '—'}</span>
+                            &nbsp;|&nbsp; Голосов: ${fact._count?.votes || 0}
+                            &nbsp;|&nbsp; Вариантов: ${fact.options.length}
+                          </div>
+                          ${fact.explanation ? `<div style="margin-top: 6px; color: #888; font-size: 12px; font-style: italic;">${fact.explanation}</div>` : ''}
                         </div>
-                        ${fact.explanation ? `<div style="margin-top: 6px; color: #888; font-size: 12px; font-style: italic;">${fact.explanation}</div>` : ''}
+                        <button class="btn btn-outline" style="color:#EF4444; border-color: rgba(239, 68, 68, 0.3); padding: 4px 10px; font-size: 12px;" onclick="deleteFact('${fact.id}', '${fact.title.replace(/'/g, "\\'")}')">🗑️ Удалить</button>
                       </div>
                     </div>`;
                 }).join('');
@@ -252,6 +255,17 @@
                 btn.textContent = 'Создать';
             }
         });
+
+        async function deleteFact(id, title) {
+            if (!confirm(`Удалить объект "${title}"?`)) return;
+            try {
+                await API.request(`/admin/facts/${id}`, { method: 'DELETE' });
+                showToast('Успешно удалено', 'success');
+                loadFacts();
+            } catch (err) {
+                showToast(err.message || 'Ошибка удаления', 'error');
+            }
+        }
 
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('open');

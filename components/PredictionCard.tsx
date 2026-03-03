@@ -123,6 +123,12 @@ export default function PredictionCard({
                     </View>
                 </View>
 
+                {isActive && !hasBet && (
+                    <Text style={{ color: '#94a3b8', fontSize: 13, marginBottom: 8, marginTop: 4, textAlign: 'center' }}>
+                        Нажмите на вариант, чтобы сделать ставку
+                    </Text>
+                )}
+
                 {/* Варианты */}
                 <View style={styles.optionsContainer}>
                     {prediction.options.map((option) => {

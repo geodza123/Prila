@@ -37,6 +37,10 @@ export class AdminController {
         reply: FastifyReply
     ) {
         try {
+            const adminId = (request as any).userId
+            if (adminId === request.params.id) {
+                return reply.code(400).send({ error: 'Нельзя заблокировать самого себя' })
+            }
             await adminService.banUser(request.params.id)
             return reply.send({ success: true, message: 'User banned' })
         } catch (error) {

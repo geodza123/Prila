@@ -1,7 +1,8 @@
 import { BrandColors } from '@/constants/theme';
+import { useTourMeasurements } from '@/contexts/TourMeasurementsContext';
 import { PollCreator } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface PollCreatorRowProps {
@@ -10,6 +11,8 @@ interface PollCreatorRowProps {
   isFollowing: boolean;
   isOwnPoll: boolean;
   showFollowButton: boolean;
+  /** Если true — это первая карточка в ленте, именно её элементы регистрируем в туре */
+  isFirstCard?: boolean;
   onCreatorPress: () => void;
   onFollow: () => void;
   onFavorite: () => void;
@@ -23,12 +26,33 @@ export default function PollCreatorRow({
   isFollowing,
   isOwnPoll,
   showFollowButton,
+  isFirstCard = false,
   onCreatorPress,
   onFollow,
   onFavorite,
   onShare,
   onOpenMenu,
 }: PollCreatorRowProps) {
+  const { registerRef } = useTourMeasurements();
+
+  // Refs для тура — регистрируются только для первой карточки в ленте
+  const heartRef = useRef<View>(null);
+  const shareRef = useRef<View>(null);
+  const menuRef = useRef<View>(null);
+  const followRef = useRef<View>(null);
+
+  useEffect(() => {
+    if (!isFirstCard) return;
+    // Небольшая задержка чтобы layout успел отрисоваться
+    const t = setTimeout(() => {
+      registerRef('heart', heartRef.current);
+      registerRef('share', shareRef.current);
+      registerRef('menu', menuRef.current);
+      registerRef('subscribe', followRef.current);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [isFirstCard]);
+
   if (!creator) return null;
 
   const getInitial = () => {
@@ -37,7 +61,7 @@ export default function PollCreatorRow({
   };
 
   const getDisplayName = () => {
-    if (creator.hideEmail) return 'Аноним';
+    if (creator.hideEmail) return 'Аноnim';
     return creator.username || 'Аноним';
   };
 
@@ -64,6 +88,7 @@ export default function PollCreatorRow({
         {/* Follow button */}
         {!isOwnPoll && showFollowButton && (
           <TouchableOpacity
+            ref={followRef}
             style={[styles.followButton, isFollowing && styles.followingButton]}
             onPress={(e) => {
               e.stopPropagation();
@@ -80,7 +105,7 @@ export default function PollCreatorRow({
 
       {/* Action Buttons */}
       <View style={styles.actionButtons}>
-        <TouchableOpacity style={styles.actionButton} onPress={onFavorite} activeOpacity={0.7}>
+        <TouchableOpacity ref={heartRef} style={styles.actionButton} onPress={onFavorite} activeOpacity={0.7}>
           <Ionicons
             name={isFavorite ? 'heart' : 'heart-outline'}
             size={20}
@@ -88,11 +113,11 @@ export default function PollCreatorRow({
           />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} onPress={onShare} activeOpacity={0.7}>
+        <TouchableOpacity ref={shareRef} style={styles.actionButton} onPress={onShare} activeOpacity={0.7}>
           <Ionicons name="share-outline" size={20} color={BrandColors.white} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionButton} onPress={onOpenMenu} activeOpacity={0.7}>
+        <TouchableOpacity ref={menuRef} style={styles.actionButton} onPress={onOpenMenu} activeOpacity={0.7}>
           <Ionicons name="ellipsis-horizontal" size={20} color={BrandColors.white} />
         </TouchableOpacity>
       </View>
@@ -112,7 +137,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
-    minWidth: 0, // Allow text to shrink
+    minWidth: 0,
   },
   creatorAvatarRing: {
     padding: 3,
@@ -137,15 +162,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'hidden',
   },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-  },
-  avatarText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: BrandColors.white,
-  },
+  avatarImage: { width: '100%', height: '100%' },
+  avatarText: { fontSize: 16, fontWeight: '700', color: BrandColors.white },
   creatorName: {
     fontSize: 13,
     fontWeight: '600',
@@ -168,20 +186,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BrandColors.grayLight,
   },
-  followButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: BrandColors.white,
-  },
-  followingButtonText: {
-    color: BrandColors.grayLight,
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 0,
-  },
+  followButtonText: { fontSize: 13, fontWeight: '600', color: BrandColors.white },
+  followingButtonText: { color: BrandColors.grayLight },
+  actionButtons: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   actionButton: {
     width: 34,
     height: 34,
