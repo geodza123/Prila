@@ -143,7 +143,7 @@ export default function ProfileScreen() {
         <GlassView style={styles.followSection}>
           <TouchableOpacity
             style={styles.followCard}
-            onPress={() => router.push('/followers' as any)}
+            onPress={() => router.push({ pathname: '/network', params: { initialTab: 'followers' } })}
             activeOpacity={0.7}
           >
             <Text style={styles.followCount}>{stats.followers || 0}</Text>
@@ -152,7 +152,7 @@ export default function ProfileScreen() {
           <View style={styles.followDivider} />
           <TouchableOpacity
             style={styles.followCard}
-            onPress={() => router.push('/following' as any)}
+            onPress={() => router.push({ pathname: '/network', params: { initialTab: 'following' } })}
             activeOpacity={0.7}
           >
             <Text style={styles.followCount}>{stats.following || 0}</Text>

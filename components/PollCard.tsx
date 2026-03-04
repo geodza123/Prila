@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   },
   cardImage: {
     width: '100%',
-    aspectRatio: 4 / 3,
+    aspectRatio: 4 / 5,
   },
   cardImageInner: {},
   imageOverlay: {

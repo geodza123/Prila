@@ -38,10 +38,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const userData = await api.getMe()
         setUser(userData)
       }
-    } catch {
-      // Токен устарел или невалиден — просто сбрасываем сессию
-      await api.clearToken()
-      setUser(null)
+    } catch (error) {
+      console.warn('[AuthContext] checkAuth error:', error)
+      // Если это не 401 (токен очищается в интерсепторе), возможно это ошибка сети
+      // Не удаляем токен безусловно, чтобы при сбое сети сессия не сбрасывалась.
+      const token = await api.getToken()
+      if (!token) {
+        setUser(null)
+      }
+      // При сетевой ошибке user останется null и приложение может выкинуть на логин,
+      // но токен сохранится и при перезапуске (когда сеть появится) вход произойдет автоматически.
     } finally {
       setIsLoading(false)
     }

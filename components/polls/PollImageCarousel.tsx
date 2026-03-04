@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     },
     slide: {
         width: CARD_WIDTH,
-        aspectRatio: 4 / 3,
+        aspectRatio: 4 / 5,
         position: 'relative',
     },
     image: {

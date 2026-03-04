@@ -51,7 +51,10 @@ const API = {
     },
 
     post(path, body) {
-        return this.request(path, { method: 'POST', body: JSON.stringify(body) });
+        return this.request(path, {
+            method: 'POST',
+            body: JSON.stringify(body ?? {}),
+        });
     },
 
     patch(path, body) {
