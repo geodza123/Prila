@@ -3,7 +3,8 @@ import { useTourMeasurements } from '@/contexts/TourMeasurementsContext';
 import { PollCreator } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 
 interface PollCreatorRowProps {
   creator: PollCreator | undefined;
@@ -75,7 +76,7 @@ export default function PollCreatorRow({
         <View style={styles.creatorAvatarRing}>
           <View style={styles.creatorAvatar}>
             {creator.avatar ? (
-              <Image source={{ uri: creator.avatar }} style={styles.avatarImage} />
+              <Image source={{ uri: creator.avatar }} style={styles.avatarImage} cachePolicy="memory-disk" transition={150} />
             ) : (
               <Text style={styles.avatarText}>{getInitial()}</Text>
             )}

@@ -35,7 +35,6 @@ import {
   Alert,
   Animated,
   Dimensions,
-  ImageBackground,
   Pressable,
   Share,
   StyleSheet,
@@ -43,6 +42,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { ImageViewer } from './ImageViewer';
 import {
   PollCreatorRow,
@@ -107,6 +107,17 @@ export default function PollCard({
 
   // Обратная связь для викторин (правильно / неправильно)
   const [quizFeedback, setQuizFeedback] = useState<{ isCorrect: boolean; xp: number } | null>(null);
+  const [feedbackShown, setFeedbackShown] = useState(poll.hasVoted);
+
+  useEffect(() => {
+    // If user voted in this session, and correctOptionId just arrived from the server
+    if (poll.type === 'quiz' && poll.hasVoted && poll.correctOptionId && !feedbackShown) {
+      setFeedbackShown(true);
+      const isCorrect = selectedOption === poll.correctOptionId;
+      setQuizFeedback({ isCorrect, xp: isCorrect ? 25 : 10 });
+      setTimeout(() => setQuizFeedback(null), 2500);
+    }
+  }, [poll.type, poll.hasVoted, poll.correctOptionId, selectedOption, feedbackShown]);
 
   // Стейт для видимости контента (вопрос, варианты, кнопки)
   const hasImage = !!poll.imageUrl || poll.options.some((opt) => opt.imageUrl);
@@ -224,13 +235,7 @@ export default function PollCard({
       prev.map((opt) => (opt.id === optionId ? { ...opt, voteCount: opt.voteCount + 1 } : opt))
     );
 
-    // Показать обратную связь для quiz
-    if (poll.type === 'quiz' && poll.correctOptionId) {
-      const isCorrect = optionId === poll.correctOptionId;
-      setQuizFeedback({ isCorrect, xp: isCorrect ? 25 : 10 });
-      setTimeout(() => setQuizFeedback(null), 2500);
-    }
-
+    // Обратная связь покажется эффектом, когда сервер вернет correctOptionId
     onVote(poll.id, optionId);
   };
 
@@ -394,12 +399,15 @@ export default function PollCard({
         <PollImageCarousel options={localOptions} onImageTap={handleImageTap} />
       ) : backgroundImage ? (
         <Pressable onPress={() => handleImageTap(0)}>
-          <ImageBackground
-            source={{ uri: backgroundImage }}
-            style={styles.cardImage}
-            resizeMode="cover"
-            imageStyle={styles.cardImageInner}
-          >
+          <View style={styles.cardImage}>
+            <Image
+              source={{ uri: backgroundImage }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              placeholder={{ blurhash: 'L6Pj0^jE.AyE_3t7t7R**0o#DgR4' }}
+              transition={200}
+            />
             <LinearGradient
               colors={['transparent', 'rgba(0,0,0,0.4)']}
               style={styles.imageOverlay}
@@ -417,7 +425,7 @@ export default function PollCard({
                 <Text style={styles.tapHintText}>Тапните для голосования</Text>
               </View>
             )}
-          </ImageBackground>
+          </View>
         </Pressable>
       ) : null}
 
@@ -501,8 +509,8 @@ export default function PollCard({
               </View>
             )}
 
-            {/* Quiz Explanation — показываем после голосования */}
-            {showResults && isQuiz && poll.explanation && (
+            {/* Quiz Explanation — показываем после голосования и получения правильного ответа */}
+            {showResults && isQuiz && poll.explanation && poll.correctOptionId && (
               <View style={[styles.explanationContainer, selectedOption === poll.correctOptionId && styles.explanationContainerCorrect]}>
                 <View style={styles.explanationHeader}>
                   {selectedOption === poll.correctOptionId ? (
@@ -611,9 +619,8 @@ const styles = StyleSheet.create({
   },
   cardImage: {
     width: '100%',
-    aspectRatio: 4 / 5,
+    aspectRatio: 3 / 4,
   },
-  cardImageInner: {},
   imageOverlay: {
     flex: 1,
     justifyContent: 'flex-start',

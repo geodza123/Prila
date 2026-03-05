@@ -2,9 +2,9 @@ import { BrandColors } from '@/constants/theme';
 import Slider from '@react-native-community/slider';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useMemo, useState } from 'react';
+import { Image } from 'expo-image';
 import {
   Dimensions,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -181,7 +181,9 @@ export default function PollPreview({ question, backgroundImage, options }: Poll
           <Image
             source={{ uri: backgroundImage }}
             style={styles.image}
-            resizeMode="contain"
+            contentFit="contain"
+            cachePolicy="memory-disk"
+            transition={200}
           />
         </View>
       ) : (

@@ -2,7 +2,8 @@ import { BrandColors } from '@/constants/theme';
 import { Category } from '@/types/category';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Dimensions, ImageBackground, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_MARGIN = 6;
@@ -21,18 +22,21 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
       onPress={() => onPress(category.id)}
       activeOpacity={0.9}
     >
-      <ImageBackground
-        source={{ uri: category.image }}
-        style={styles.backgroundImage}
-        imageStyle={styles.imageStyle}
-      >
+      <View style={styles.backgroundImage}>
+        <Image
+          source={{ uri: category.image }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          transition={200}
+        />
         <LinearGradient
           colors={['rgba(0,0,0,0.2)', 'rgba(0,0,0,0.7)']}
           style={styles.gradient}
         >
           <Text style={styles.categoryName}>{category.name}</Text>
         </LinearGradient>
-      </ImageBackground>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -48,9 +52,6 @@ const styles = StyleSheet.create({
   backgroundImage: {
     width: '100%',
     height: '100%',
-  },
-  imageStyle: {
-    borderRadius: 16,
   },
   gradient: {
     flex: 1,

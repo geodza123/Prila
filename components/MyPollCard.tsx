@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Image } from 'expo-image';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { BrandColors } from '@/constants/theme';
 
@@ -30,7 +31,7 @@ export default function MyPollCard({
       activeOpacity={0.7}
     >
       {/* Thumbnail */}
-      <Image source={{ uri: image }} style={styles.thumbnail} />
+      <Image source={{ uri: image }} style={styles.thumbnail} cachePolicy="memory-disk" transition={150} />
 
       {/* Content */}
       <View style={styles.content}>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { BrandColors } from '@/constants/theme';
 import { FollowUser } from '@/lib/apiTypes';
@@ -90,7 +91,7 @@ export default function UserList({
             >
                 <View style={styles.userInfo}>
                     {item.avatar ? (
-                        <Image source={{ uri: item.avatar }} style={styles.avatar} />
+                        <Image source={{ uri: item.avatar }} style={styles.avatar} cachePolicy="memory-disk" transition={150} />
                     ) : (
                         <View style={styles.avatarPlaceholder}>
                             <Text style={styles.avatarPlaceholderText}>

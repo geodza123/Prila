@@ -1,10 +1,10 @@
 import { BrandColors } from '@/constants/theme';
 import { PollOption } from '@/lib/apiTypes';
+import { Image } from 'expo-image';
 import React, { useCallback, useRef, useState } from 'react';
 import {
     Dimensions,
     FlatList,
-    Image,
     Pressable,
     StyleSheet,
     Text,
@@ -48,7 +48,10 @@ export default function PollImageCarousel({ options, onImageTap }: PollImageCaro
                 <Image
                     source={{ uri: item.imageUrl! }}
                     style={styles.image}
-                    resizeMode="cover"
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    placeholder={{ blurhash: 'L6Pj0^jE.AyE_3t7t7R**0o#DgR4' }}
+                    transition={200}
                 />
                 {/* Подпись варианта поверх фото */}
                 <View style={styles.labelOverlay}>
@@ -101,7 +104,7 @@ const styles = StyleSheet.create({
     },
     slide: {
         width: CARD_WIDTH,
-        aspectRatio: 4 / 5,
+        aspectRatio: 3 / 4,
         position: 'relative',
     },
     image: {
