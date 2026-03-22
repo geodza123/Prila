@@ -3,7 +3,8 @@ import { PollOption } from '@/lib/apiTypes';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useMemo } from 'react';
-import { Dimensions, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop, Circle, Line, Text as SvgText } from 'react-native-svg';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -17,11 +18,45 @@ interface VoteDistributionModalProps {
     isLargeScale: boolean;
 }
 
-interface DistributionBucket {
+interface DistributionPoint {
+    value: number;
     label: string;
-    range: { min: number; max: number };
     count: number;
     percentage: number;
+}
+
+/**
+ * Интерполяция Catmull-Rom для построения плавного SVG-пути через набор точек.
+ * Результат — сплайн, проходящий точно через все data-точки.
+ */
+function buildSmoothPath(
+    points: { x: number; y: number }[],
+    chartHeight: number,
+): string {
+    if (points.length === 0) return '';
+    if (points.length === 1) {
+        return `M ${points[0].x} ${chartHeight} L ${points[0].x} ${points[0].y} L ${points[0].x} ${chartHeight}`;
+    }
+
+    // Catmull-Rom → cubic Bezier
+    const tension = 0.3;
+    let d = `M ${points[0].x} ${points[0].y}`;
+
+    for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[Math.max(i - 1, 0)];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[Math.min(i + 2, points.length - 1)];
+
+        const cp1x = p1.x + (p2.x - p0.x) * tension;
+        const cp1y = p1.y + (p2.y - p0.y) * tension;
+        const cp2x = p2.x - (p3.x - p1.x) * tension;
+        const cp2y = p2.y - (p3.y - p1.y) * tension;
+
+        d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+    }
+
+    return d;
 }
 
 export default function VoteDistributionModal({
@@ -33,66 +68,62 @@ export default function VoteDistributionModal({
     selectedOptionId,
     isLargeScale,
 }: VoteDistributionModalProps) {
-    // Calculate distribution buckets
-    const distribution = useMemo(() => {
-        if (!isLargeScale) {
-            // For small scale (1-10), create full range showing all values
-            const values = options.map((opt) => parseInt(opt.text.trim(), 10)).filter((v) => !isNaN(v));
-            if (values.length === 0) return [];
 
-            const minVal = Math.min(...values);
-            const maxVal = Math.max(...values);
+    // Реальное кол-во голосов из суммы option.voteCount (надёжнее, чем проп totalVotes)
+    const actualTotalVotes = useMemo(() => {
+        return options.reduce((sum, opt) => sum + (opt.voteCount || 0), 0);
+    }, [options]);
 
-            // Create buckets for each value in range
-            const buckets: DistributionBucket[] = [];
-            for (let i = minVal; i <= maxVal; i++) {
-                const option = options.find((opt) => parseInt(opt.text.trim(), 10) === i);
-                buckets.push({
-                    label: String(i),
-                    range: { min: i, max: i },
-                    count: option?.voteCount || 0,
-                    percentage: totalVotes > 0 && option ? Math.round((option.voteCount / totalVotes) * 100) : 0,
+    // Собираем данные о распределении — по каждому значению шкалы
+    const distribution = useMemo((): DistributionPoint[] => {
+        const values = options.map((opt) => parseInt(opt.text.trim(), 10)).filter((v) => !isNaN(v));
+        if (values.length === 0) return [];
+
+        const minVal = Math.min(...values);
+        const maxVal = Math.max(...values);
+        const total = actualTotalVotes || 1;
+
+        if (isLargeScale) {
+            const bucketSize = 10;
+            const result: DistributionPoint[] = [];
+            for (let start = Math.floor((minVal - 1) / bucketSize) * bucketSize + 1; start <= maxVal; start += bucketSize) {
+                const end = start + bucketSize - 1;
+                let count = 0;
+                options.forEach((opt) => {
+                    const v = parseInt(opt.text.trim(), 10);
+                    if (v >= start && v <= end) count += opt.voteCount;
+                });
+                result.push({
+                    value: Math.round((start + end) / 2),
+                    label: `${start}-${end}`,
+                    count,
+                    percentage: Math.round((count / total) * 100),
                 });
             }
-            return buckets;
+            return result;
         }
 
-        // For large scale (1-100), group into buckets
-        const buckets: DistributionBucket[] = [
-            { label: '1-10', range: { min: 1, max: 10 }, count: 0, percentage: 0 },
-            { label: '11-20', range: { min: 11, max: 20 }, count: 0, percentage: 0 },
-            { label: '21-30', range: { min: 21, max: 30 }, count: 0, percentage: 0 },
-            { label: '31-40', range: { min: 31, max: 40 }, count: 0, percentage: 0 },
-            { label: '41-50', range: { min: 41, max: 50 }, count: 0, percentage: 0 },
-            { label: '51-60', range: { min: 51, max: 60 }, count: 0, percentage: 0 },
-            { label: '61-70', range: { min: 61, max: 70 }, count: 0, percentage: 0 },
-            { label: '71-80', range: { min: 71, max: 80 }, count: 0, percentage: 0 },
-            { label: '81-90', range: { min: 81, max: 90 }, count: 0, percentage: 0 },
-            { label: '91-100', range: { min: 91, max: 100 }, count: 0, percentage: 0 },
-        ];
+        // Для малой шкалы (1-10): каждое значение — отдельная точка
+        const result: DistributionPoint[] = [];
+        for (let i = minVal; i <= maxVal; i++) {
+            const option = options.find((opt) => parseInt(opt.text.trim(), 10) === i);
+            result.push({
+                value: i,
+                label: String(i),
+                count: option?.voteCount || 0,
+                percentage: option ? Math.round((option.voteCount / total) * 100) : 0,
+            });
+        }
+        return result;
+    }, [options, actualTotalVotes, isLargeScale]);
 
-        options.forEach((opt) => {
-            const value = parseInt(opt.text.trim(), 10);
-            const bucket = buckets.find((b) => value >= b.range.min && value <= b.range.max);
-            if (bucket) {
-                bucket.count += opt.voteCount;
-            }
-        });
-
-        // Calculate percentages
-        buckets.forEach((bucket) => {
-            bucket.percentage = totalVotes > 0 ? Math.round((bucket.count / totalVotes) * 100) : 0;
-        });
-
-        return buckets;
-    }, [options, totalVotes, isLargeScale]);
-
-    // Get max percentage for scaling bars
-    const maxPercentage = useMemo(() => {
-        return Math.max(...distribution.map((d) => d.percentage), 1);
+    // Пиковая точка
+    const peakPoint = useMemo(() => {
+        if (distribution.length === 0) return null;
+        return distribution.reduce((max, p) => (p.percentage > max.percentage ? p : max), distribution[0]);
     }, [distribution]);
 
-    // Get user's selected value
+    // Голос пользователя
     const userSelectedValue = useMemo(() => {
         if (!selectedOptionId) return null;
         const userOption = options.find((o) => o.id === selectedOptionId);
@@ -100,14 +131,58 @@ export default function VoteDistributionModal({
         return parseInt(userOption.text.trim(), 10);
     }, [selectedOptionId, options]);
 
-    // Check if a bucket contains user's vote
-    const isUserBucket = (bucket: DistributionBucket) => {
-        if (userSelectedValue === null) return false;
-        return userSelectedValue >= bucket.range.min && userSelectedValue <= bucket.range.max;
-    };
+    // --- Параметры графика ---
+    const CHART_WIDTH = SCREEN_WIDTH * 0.92 - 40; // ширина модалки минус padding
+    const CHART_HEIGHT = 160;
+    const PADDING_TOP = 30;   // место для лейбла пика
+    const PADDING_BOTTOM = 30; // место для меток оси X
 
-    const BAR_WIDTH = 40;
-    const BAR_MAX_HEIGHT = 140;
+    // Построение точек для кривой
+    const chartPoints = useMemo(() => {
+        if (distribution.length === 0) return [];
+        const maxPct = Math.max(...distribution.map((d) => d.percentage), 1);
+
+        return distribution.map((point, index) => ({
+            x: distribution.length === 1
+                ? CHART_WIDTH / 2
+                : (index / (distribution.length - 1)) * CHART_WIDTH,
+            y: PADDING_TOP + CHART_HEIGHT - (point.percentage / maxPct) * CHART_HEIGHT,
+            ...point,
+        }));
+    }, [distribution, CHART_WIDTH]);
+
+    // SVG path — плавная кривая + заливка до нижней линии
+    const { linePath, areaPath } = useMemo(() => {
+        if (chartPoints.length === 0) return { linePath: '', areaPath: '' };
+
+        const baseY = PADDING_TOP + CHART_HEIGHT;
+        const line = buildSmoothPath(chartPoints, baseY);
+        // Область заливки: линия + замыкание вниз
+        const area = line + ` L ${chartPoints[chartPoints.length - 1].x} ${baseY} L ${chartPoints[0].x} ${baseY} Z`;
+
+        return { linePath: line, areaPath: area };
+    }, [chartPoints]);
+
+    // Позиция пика на графике
+    const peakChartPoint = useMemo(() => {
+        if (!peakPoint || chartPoints.length === 0) return null;
+        return chartPoints.find((cp) => cp.value === peakPoint.value) || null;
+    }, [peakPoint, chartPoints]);
+
+    // X-метки — показываем крайние + несколько промежуточных
+    const xLabels = useMemo(() => {
+        if (distribution.length <= 5) return distribution;
+        // Показываем ~5 равномерно
+        const step = Math.max(1, Math.floor(distribution.length / 4));
+        const labels: DistributionPoint[] = [distribution[0]];
+        for (let i = step; i < distribution.length - 1; i += step) {
+            labels.push(distribution[i]);
+        }
+        labels.push(distribution[distribution.length - 1]);
+        return labels;
+    }, [distribution]);
+
+    const totalSvgHeight = PADDING_TOP + CHART_HEIGHT + PADDING_BOTTOM;
 
     return (
         <Modal
@@ -118,16 +193,14 @@ export default function VoteDistributionModal({
             statusBarTranslucent
         >
             <View style={styles.overlay}>
-                {/* Backdrop for closing */}
                 <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
-                {/* Modal Content */}
                 <View style={styles.modalContent}>
                     <LinearGradient
                         colors={['rgba(30, 30, 30, 0.98)', 'rgba(20, 20, 20, 0.98)']}
                         style={styles.modalGradient}
                     >
-                        {/* Header */}
+                        {/* Заголовок */}
                         <View style={styles.header}>
                             <Text style={styles.title}>Распределение голосов</Text>
                             <Pressable onPress={onClose} style={styles.closeButton}>
@@ -135,10 +208,10 @@ export default function VoteDistributionModal({
                             </Pressable>
                         </View>
 
-                        {/* Stats summary */}
+                        {/* Статистика */}
                         <View style={styles.statsRow}>
                             <View style={styles.statItem}>
-                                <Text style={styles.statValue}>{totalVotes}</Text>
+                                <Text style={styles.statValue}>{actualTotalVotes}</Text>
                                 <Text style={styles.statLabel}>Всего голосов</Text>
                             </View>
                             <View style={styles.statDivider} />
@@ -161,79 +234,139 @@ export default function VoteDistributionModal({
                             )}
                         </View>
 
-                        {/* Scroll hint */}
-                        <View style={styles.scrollHint}>
-                            <Ionicons name="swap-horizontal" size={16} color={BrandColors.grayLight} />
-                            <Text style={styles.scrollHintText}>Свайпните для прокрутки</Text>
-                        </View>
+                        {/* Плавный график-кривая */}
+                        {chartPoints.length > 0 ? (
+                            <View style={styles.chartWrapper}>
+                                <Svg width={CHART_WIDTH} height={totalSvgHeight}>
+                                    <Defs>
+                                        <SvgGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <Stop offset="0" stopColor={BrandColors.primary} stopOpacity="0.5" />
+                                            <Stop offset="1" stopColor={BrandColors.primary} stopOpacity="0.02" />
+                                        </SvgGradient>
+                                        <SvgGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+                                            <Stop offset="0" stopColor={BrandColors.primaryLight || '#a78bfa'} stopOpacity="0.6" />
+                                            <Stop offset="0.5" stopColor={BrandColors.primary} stopOpacity="1" />
+                                            <Stop offset="1" stopColor={BrandColors.primaryLight || '#a78bfa'} stopOpacity="0.6" />
+                                        </SvgGradient>
+                                    </Defs>
 
-                        {/* Custom Bar Chart with horizontal scroll */}
-                        <ScrollView
-                            horizontal
-                            showsHorizontalScrollIndicator={true}
-                            nestedScrollEnabled={true}
-                            contentContainerStyle={styles.chartScrollContent}
-                        >
-                            <View style={styles.chartContainer}>
-                                {/* Bars */}
-                                <View style={styles.barsContainer}>
-                                    {distribution.map((bucket) => {
-                                        const barHeight = maxPercentage > 0
-                                            ? (bucket.percentage / 100) * BAR_MAX_HEIGHT
-                                            : 0;
-                                        const isHighlighted = isUserBucket(bucket);
+                                    {/* Ось X */}
+                                    <Line
+                                        x1={0}
+                                        y1={PADDING_TOP + CHART_HEIGHT}
+                                        x2={CHART_WIDTH}
+                                        y2={PADDING_TOP + CHART_HEIGHT}
+                                        stroke="rgba(255,255,255,0.15)"
+                                        strokeWidth={1}
+                                    />
 
+                                    {/* Заливка под кривой */}
+                                    <Path d={areaPath} fill="url(#areaGrad)" />
+
+                                    {/* Линия кривой */}
+                                    <Path
+                                        d={linePath}
+                                        fill="none"
+                                        stroke="url(#lineGrad)"
+                                        strokeWidth={2.5}
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+
+                                    {/* Точка пика + лейбл процента */}
+                                    {peakChartPoint && peakChartPoint.percentage > 0 && (
+                                        <>
+                                            {/* Вертикальная пунктирная линия от пика */}
+                                            <Line
+                                                x1={peakChartPoint.x}
+                                                y1={peakChartPoint.y}
+                                                x2={peakChartPoint.x}
+                                                y2={PADDING_TOP + CHART_HEIGHT}
+                                                stroke={BrandColors.primary}
+                                                strokeWidth={1}
+                                                strokeDasharray="4,4"
+                                                opacity={0.5}
+                                            />
+                                            {/* Точка пика */}
+                                            <Circle
+                                                cx={peakChartPoint.x}
+                                                cy={peakChartPoint.y}
+                                                r={5}
+                                                fill={BrandColors.primary}
+                                                stroke={BrandColors.dark}
+                                                strokeWidth={2}
+                                            />
+                                            {/* Процент над пиком */}
+                                            <SvgText
+                                                x={peakChartPoint.x}
+                                                y={peakChartPoint.y - 12}
+                                                fontSize={14}
+                                                fontWeight="700"
+                                                fill={BrandColors.primary}
+                                                textAnchor="middle"
+                                            >
+                                                {peakChartPoint.percentage}%
+                                            </SvgText>
+                                        </>
+                                    )}
+
+                                    {/* Метки оси X */}
+                                    {xLabels.map((dp) => {
+                                        const point = chartPoints.find((cp) => cp.value === dp.value);
+                                        if (!point) return null;
                                         return (
-                                            <View key={bucket.label} style={styles.barColumn}>
-                                                {/* Percentage label on top */}
-                                                <Text style={[
-                                                    styles.barPercentage,
-                                                    isHighlighted && styles.barPercentageHighlight
-                                                ]}>
-                                                    {bucket.percentage > 0 ? `${bucket.percentage}%` : ''}
-                                                </Text>
-
-                                                {/* Bar */}
-                                                <View style={[styles.barWrapper, { height: BAR_MAX_HEIGHT }]}>
-                                                    <LinearGradient
-                                                        colors={isHighlighted
-                                                            ? [BrandColors.primary, BrandColors.primaryDark]
-                                                            : ['rgba(255, 255, 255, 0.4)', 'rgba(255, 255, 255, 0.2)']
-                                                        }
-                                                        style={[
-                                                            styles.bar,
-                                                            {
-                                                                height: Math.max(barHeight, bucket.percentage > 0 ? 8 : 4),
-                                                                width: BAR_WIDTH,
-                                                            },
-                                                            isHighlighted && styles.barHighlight,
-                                                        ]}
-                                                    />
-                                                </View>
-
-                                                {/* X-axis label */}
-                                                <Text style={[
-                                                    styles.barLabel,
-                                                    isHighlighted && styles.barLabelHighlight
-                                                ]}>
-                                                    {bucket.label}
-                                                </Text>
-                                            </View>
+                                            <SvgText
+                                                key={dp.value}
+                                                x={point.x}
+                                                y={PADDING_TOP + CHART_HEIGHT + 18}
+                                                fontSize={11}
+                                                fill="rgba(255,255,255,0.5)"
+                                                textAnchor="middle"
+                                            >
+                                                {dp.label}
+                                            </SvgText>
                                         );
                                     })}
-                                </View>
-                            </View>
-                        </ScrollView>
 
-                        {/* Legend */}
+                                    {/* Маркер голоса пользователя */}
+                                    {userSelectedValue !== null && (() => {
+                                        const userPoint = chartPoints.find((cp) => {
+                                            if (isLargeScale) {
+                                                return userSelectedValue >= cp.value - 4 && userSelectedValue <= cp.value + 5;
+                                            }
+                                            return cp.value === userSelectedValue;
+                                        });
+                                        if (!userPoint) return null;
+                                        return (
+                                            <>
+                                                <Circle
+                                                    cx={userPoint.x}
+                                                    cy={userPoint.y}
+                                                    r={4}
+                                                    fill="#10B981"
+                                                    stroke={BrandColors.dark}
+                                                    strokeWidth={2}
+                                                />
+                                            </>
+                                        );
+                                    })()}
+                                </Svg>
+                            </View>
+                        ) : (
+                            <View style={styles.emptyChart}>
+                                <Text style={styles.emptyText}>Нет данных для отображения</Text>
+                            </View>
+                        )}
+
+                        {/* Легенда */}
                         <View style={styles.legend}>
                             <View style={styles.legendItem}>
-                                <View style={[styles.legendBar, { backgroundColor: 'rgba(255, 255, 255, 0.4)' }]} />
-                                <Text style={styles.legendText}>% голосов</Text>
+                                <View style={[styles.legendDot, { backgroundColor: BrandColors.primary }]} />
+                                <Text style={styles.legendText}>Пик ({peakPoint?.percentage || 0}%)</Text>
                             </View>
                             {userSelectedValue !== null && (
                                 <View style={styles.legendItem}>
-                                    <View style={[styles.legendBar, { backgroundColor: BrandColors.primary }]} />
+                                    <View style={[styles.legendDot, { backgroundColor: '#10B981' }]} />
                                     <Text style={styles.legendText}>Ваш голос</Text>
                                 </View>
                             )}
@@ -301,7 +434,7 @@ const styles = StyleSheet.create({
     },
     statLabel: {
         fontSize: 13,
-        color: BrandColors.grayLight,
+        color: 'rgba(255,255,255,0.5)',
         marginTop: 2,
     },
     statDivider: {
@@ -309,73 +442,24 @@ const styles = StyleSheet.create({
         height: 32,
         backgroundColor: 'rgba(255, 255, 255, 0.2)',
     },
-    scrollHint: {
-        flexDirection: 'row',
+    chartWrapper: {
         alignItems: 'center',
+        marginBottom: 8,
+    },
+    emptyChart: {
+        height: 120,
         justifyContent: 'center',
-        gap: 8,
-        marginBottom: 12,
-    },
-    scrollHintText: {
-        fontSize: 13,
-        color: BrandColors.grayLight,
-    },
-    chartScrollContent: {
-        paddingHorizontal: 10,
-        paddingBottom: 10,
-    },
-    chartContainer: {
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-    },
-    barsContainer: {
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-        gap: 16,
-    },
-    barColumn: {
         alignItems: 'center',
     },
-    barPercentage: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: BrandColors.grayLight,
-        marginBottom: 4,
-        height: 16,
-    },
-    barPercentageHighlight: {
-        color: BrandColors.primary,
-        fontWeight: '700',
-    },
-    barWrapper: {
-        justifyContent: 'flex-end',
-        alignItems: 'center',
-    },
-    bar: {
-        borderRadius: 6,
-    },
-    barHighlight: {
-        shadowColor: BrandColors.primary,
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.8,
-        shadowRadius: 12,
-        elevation: 10,
-    },
-    barLabel: {
-        fontSize: 13,
-        fontWeight: '500',
-        color: BrandColors.grayLight,
-        marginTop: 8,
-    },
-    barLabelHighlight: {
-        color: BrandColors.primary,
-        fontWeight: '700',
+    emptyText: {
+        color: 'rgba(255,255,255,0.4)',
+        fontSize: 14,
     },
     legend: {
         flexDirection: 'row',
         justifyContent: 'center',
         gap: 24,
-        marginTop: 16,
+        marginTop: 8,
         paddingTop: 14,
         borderTopWidth: 1,
         borderTopColor: 'rgba(255, 255, 255, 0.1)',
@@ -385,13 +469,13 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 8,
     },
-    legendBar: {
-        width: 16,
-        height: 12,
-        borderRadius: 3,
+    legendDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
     },
     legendText: {
         fontSize: 13,
-        color: BrandColors.grayLight,
+        color: 'rgba(255,255,255,0.5)',
     },
 });

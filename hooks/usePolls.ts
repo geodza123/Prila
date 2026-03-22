@@ -100,6 +100,19 @@ export function useVote() {
 
       // Only update specific poll detail, not the whole list
       queryClient.invalidateQueries({ queryKey: pollKeys.detail(variables.pollId) })
+
+      // Update the poll in the lists cache with correctOptionId
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) => {
+          if (poll.id !== variables.pollId) return poll
+          return {
+            ...poll,
+            isCorrect: response.isCorrect,
+            correctOptionId: response.correctOptionId,
+          }
+        })
+      })
     },
     onError: (_, variables) => {
       // Revert on error - refetch the list
@@ -137,8 +150,20 @@ export function useChangeVote() {
         })
       })
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (response, variables) => {
       queryClient.invalidateQueries({ queryKey: pollKeys.detail(variables.pollId) })
+
+      queryClient.setQueriesData<Poll[]>({ queryKey: pollKeys.lists() }, (oldData) => {
+        if (!oldData) return oldData
+        return oldData.map((poll) => {
+          if (poll.id !== variables.pollId) return poll
+          return {
+            ...poll,
+            isCorrect: response.isCorrect,
+            correctOptionId: response.correctOptionId,
+          }
+        })
+      })
     },
     onError: () => {
       queryClient.invalidateQueries({ queryKey: pollKeys.lists() })

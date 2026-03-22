@@ -184,6 +184,8 @@ export interface VoteRequest {
 export interface VoteResponse {
   vote: Vote
   xpEarned: number
+  isCorrect?: boolean
+  correctOptionId?: string | null
 }
 
 export interface CommentsResponse {

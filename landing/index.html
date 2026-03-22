@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoVote — Мир мнений ждёт тебя</title>
+    <meta name="description"
+        content="PhotoVote — мобильная платформа для фото-голосований, квизов и социальных взаимодействий. Создавай опросы, голосуй, соревнуйся с друзьями.">
+    <meta name="theme-color" content="#050510">
+    <meta property="og:title" content="PhotoVote — Мир мнений ждёт тебя">
+    <meta property="og:description" content="Создавай фото-опросы, голосуй и поднимайся в рейтинге!">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="assets/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <!-- ═══════════════ НАВИГАЦИЯ ═══════════════ -->
+    <nav class="nav" id="nav">
+        <div class="nav__inner">
+            <a href="#" class="nav__logo">
+                <img src="assets/logo.png" alt="PhotoVote" class="nav__logo-img">
+                <span class="nav__logo-text">PhotoVote</span>
+            </a>
+            <div class="nav__links" id="navLinks">
+                <a href="#features" class="nav__link">Возможности</a>
+                <a href="#how-it-works" class="nav__link">Как это работает</a>
+                <a href="#stats" class="nav__link">О нас</a>
+                <a href="#download" class="nav__cta-btn">Скачать</a>
+            </div>
+            <button class="nav__burger" id="navBurger" aria-label="Открыть меню">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ═══════════════ HERO ═══════════════ -->
+    <section class="hero" id="hero">
+        <div class="hero__bg-effects">
+            <div class="hero__orb hero__orb--1"></div>
+            <div class="hero__orb hero__orb--2"></div>
+            <div class="hero__orb hero__orb--3"></div>
+        </div>
+        <div class="hero__content reveal">
+            <h1 class="hero__title">
+                Мир мнений<br>
+                <span class="hero__title-accent">ждёт тебя</span>
+            </h1>
+            <p class="hero__subtitle">
+                Создавай фото-опросы, проходи квизы, делай ставки на события
+                и соревнуйся с тысячами пользователей по всему миру.
+            </p>
+            <div class="hero__buttons">
+                <a href="#download" class="btn btn--primary btn--glow">
+                    <svg class="btn__icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+                    </svg>
+                    App Store
+                </a>
+                <a href="#download" class="btn btn--outline">
+                    <svg class="btn__icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.61 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z" />
+                    </svg>
+                    Google Play
+                </a>
+            </div>
+        </div>
+        <div class="hero__phone reveal reveal--delay">
+            <div class="hero__phone-glow"></div>
+            <img src="assets/phone-mockup.png" alt="PhotoVote App" class="hero__phone-img">
+        </div>
+    </section>
+
+    <!-- ═══════════════ FEATURES ═══════════════ -->
+    <section class="features" id="features">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-header__badge">Возможности</span>
+                <h2 class="section-header__title">Всё, что нужно для <span class="text-accent">выражения мнения</span>
+                </h2>
+            </div>
+            <div class="features__grid">
+
+                <div class="feature-card reveal">
+                    <div class="feature-card__icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                            <path d="M3 15l5-5 4 4 4-6 5 5" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Фото-голосования</h3>
+                    <p class="feature-card__text">Создавай опросы с фотографиями и узнай, что выберут другие. Бинарные
+                        голосования, шкалы и многое другое.</p>
+                </div>
+
+                <div class="feature-card reveal">
+                    <div class="feature-card__icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Квизы</h3>
+                    <p class="feature-card__text">Проверяй знания с помощью интерактивных квизов. Факты, загадки и
+                        интересные вопросы каждый день.</p>
+                </div>
+
+                <div class="feature-card reveal">
+                    <div class="feature-card__icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M6 9l6 6 6-6" />
+                            <path d="M12 3v12" />
+                            <path d="M5 21h14" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Лидерборды</h3>
+                    <p class="feature-card__text">Соревнуйся за место в рейтинге. Набирай XP за активность и поднимайся
+                        к вершине.</p>
+                </div>
+
+                <div class="feature-card reveal">
+                    <div class="feature-card__icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            <path d="M9 12l2 2 4-4" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Аналитика профиля</h3>
+                    <p class="feature-card__text">Визуальные графики твоей активности, категорий голосований и
+                        статистики прогресса.</p>
+                </div>
+
+                <div class="feature-card reveal">
+                    <div class="feature-card__icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Пари</h3>
+                    <p class="feature-card__text">Делай ставки на события, предсказывай результаты и зарабатывай очки за
+                        точные прогнозы.</p>
+                </div>
+
+                <div class="feature-card reveal">
+                    <div class="feature-card__icon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                        </svg>
+                    </div>
+                    <h3 class="feature-card__title">Сообщества</h3>
+                    <p class="feature-card__text">Общайся с единомышленниками, подписывайся на интересных авторов и
+                        следи за их опросами.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════ HOW IT WORKS ═══════════════ -->
+    <section class="how-it-works" id="how-it-works">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-header__badge">Просто как 1-2-3</span>
+                <h2 class="section-header__title">Как это <span class="text-accent">работает</span></h2>
+            </div>
+            <div class="steps">
+                <div class="step reveal">
+                    <div class="step__number">01</div>
+                    <div class="step__content">
+                        <h3 class="step__title">Создай опрос</h3>
+                        <p class="step__text">Загрузи фотографии, добавь вопрос и выбери тип голосования. Занимает
+                            меньше минуты.</p>
+                    </div>
+                </div>
+                <div class="step__connector">
+                    <svg viewBox="0 0 100 30" fill="none">
+                        <path d="M0 15h100" stroke="url(#grad)" stroke-width="2" stroke-dasharray="6 4" />
+                        <defs>
+                            <linearGradient id="grad" x1="0" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#8B5CF6" stop-opacity="0.2" />
+                                <stop offset="1" stop-color="#8B5CF6" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="step reveal">
+                    <div class="step__number">02</div>
+                    <div class="step__content">
+                        <h3 class="step__title">Голосуй в ленте</h3>
+                        <p class="step__text">Свайпай через ленту опросов, выбирай лучшие фото и смотри результаты в
+                            реальном времени.</p>
+                    </div>
+                </div>
+                <div class="step__connector">
+                    <svg viewBox="0 0 100 30" fill="none">
+                        <path d="M0 15h100" stroke="url(#grad2)" stroke-width="2" stroke-dasharray="6 4" />
+                        <defs>
+                            <linearGradient id="grad2" x1="0" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#8B5CF6" stop-opacity="0.2" />
+                                <stop offset="1" stop-color="#8B5CF6" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="step reveal">
+                    <div class="step__number">03</div>
+                    <div class="step__content">
+                        <h3 class="step__title">Расти в рейтинге</h3>
+                        <p class="step__text">Получай XP за каждое действие, открывай достижения и станови лидером
+                            сообщества.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════ STATS / SOCIAL PROOF ═══════════════ -->
+    <section class="stats" id="stats">
+        <div class="container">
+            <div class="stats__grid">
+                <div class="stat-card reveal">
+                    <div class="stat-card__value" data-count="10000">0</div>
+                    <div class="stat-card__label">Пользователей</div>
+                </div>
+                <div class="stat-card reveal">
+                    <div class="stat-card__value" data-count="50000">0</div>
+                    <div class="stat-card__label">Голосов</div>
+                </div>
+                <div class="stat-card reveal">
+                    <div class="stat-card__value" data-count="5000">0</div>
+                    <div class="stat-card__label">Опросов создано</div>
+                </div>
+                <div class="stat-card reveal">
+                    <div class="stat-card__value" data-count="120">0</div>
+                    <div class="stat-card__label">Стран</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════ TESTIMONIALS ═══════════════ -->
+    <section class="testimonials">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-header__badge">Отзывы</span>
+                <h2 class="section-header__title">Что говорят <span class="text-accent">пользователи</span></h2>
+            </div>
+            <div class="testimonials__grid">
+                <div class="testimonial-card reveal">
+                    <div class="testimonial-card__stars">★★★★★</div>
+                    <p class="testimonial-card__text">"Лучшее приложение для тех, кто любит фото и хочет узнать мнение
+                        друзей. Обожаю квизы!"</p>
+                    <div class="testimonial-card__author">
+                        <div class="testimonial-card__avatar">А</div>
+                        <div>
+                            <div class="testimonial-card__name">Анна К.</div>
+                            <div class="testimonial-card__role">Фотограф</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card reveal">
+                    <div class="testimonial-card__stars">★★★★★</div>
+                    <p class="testimonial-card__text">"Затягивает! Каждый день захожу проголосовать. Система XP и
+                        лидерборды — огонь 🔥"</p>
+                    <div class="testimonial-card__author">
+                        <div class="testimonial-card__avatar">М</div>
+                        <div>
+                            <div class="testimonial-card__name">Максим Р.</div>
+                            <div class="testimonial-card__role">Студент</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card reveal">
+                    <div class="testimonial-card__stars">★★★★★</div>
+                    <p class="testimonial-card__text">"Очень стильный дизайн и удобный интерфейс. Создавать опросы —
+                        одно удовольствие."</p>
+                    <div class="testimonial-card__author">
+                        <div class="testimonial-card__avatar">Д</div>
+                        <div>
+                            <div class="testimonial-card__name">Дарья В.</div>
+                            <div class="testimonial-card__role">Дизайнер</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════ DOWNLOAD CTA ═══════════════ -->
+    <section class="download" id="download">
+        <div class="download__glow"></div>
+        <div class="container">
+            <div class="download__content reveal">
+                <h2 class="download__title">Готов начать?</h2>
+                <p class="download__subtitle">Скачай PhotoVote бесплатно и присоединись к тысячам людей, которые уже
+                    делятся мнениями.</p>
+                <div class="hero__buttons">
+                    <a href="#" class="btn btn--primary btn--glow btn--lg">
+                        <svg class="btn__icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+                        </svg>
+                        App Store
+                    </a>
+                    <a href="#" class="btn btn--outline btn--lg">
+                        <svg class="btn__icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.61 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z" />
+                        </svg>
+                        Google Play
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════ FOOTER ═══════════════ -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__inner">
+                <div class="footer__brand">
+                    <img src="assets/logo.png" alt="PhotoVote" class="footer__logo">
+                    <p class="footer__tagline">Мир мнений ждёт тебя</p>
+                </div>
+                <div class="footer__links">
+                    <a href="#" class="footer__link">Условия использования</a>
+                    <a href="#" class="footer__link">Политика конфиденциальности</a>
+                    <a href="#" class="footer__link">Поддержка</a>
+                </div>
+                <div class="footer__copy">
+                    © 2025 PhotoVote. Все права защищены.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

@@ -44,16 +44,19 @@ export default function PollScaleResults({
   };
 
   const getAverageVote = (): number | null => {
-    if (options.length === 0 || totalVotes === 0) return null;
+    if (options.length === 0) return null;
 
-    // Calculate weighted average
+    // Считаем реальный total из суммы voteCount опций
+    const actualTotal = options.reduce((s, opt) => s + (opt.voteCount || 0), 0);
+    if (actualTotal === 0) return null;
+
     let sum = 0;
     options.forEach(opt => {
       const value = parseInt(opt.text.trim(), 10);
       sum += value * opt.voteCount;
     });
 
-    return Math.round((sum / totalVotes) * 10) / 10; // Round to 1 decimal
+    return Math.round((sum / actualTotal) * 10) / 10;
   };
 
   const range = getScaleRange();
